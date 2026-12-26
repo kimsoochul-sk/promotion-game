@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Merger</title>
-<meta name="description" content="Drop companies in the tank. Matching ones merge. How big can you get before the market crashes?">
+<meta name="description" content="Drop companies in the tank. Matching ones merge. How big can you get before the tank is full?">
 <meta property="og:title" content="Merger: build a ridiculous conglomerate">
-<meta property="og:description" content="Drop companies in the tank. Matching ones merge. How big can you get before the market crashes?">
+<meta property="og:description" content="Drop companies in the tank. Matching ones merge. How big can you get before the tank is full?">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kimsoochul-sk.github.io/promotion-game/merger/">
 <meta property="og:image" content="https://kimsoochul-sk.github.io/promotion-game/merger/preview.png">
@@ -38,7 +38,7 @@ h2{font-size:28px;color:var(--hot);overflow-wrap:anywhere}#why{margin:4px 0 10px
 @media(min-width:640px){.cols{grid-template-columns:300px 1fr;align-items:center}#card{max-width:330px}}
 </style></head><body>
 <canvas id="game" tabindex="0" role="application" aria-label="Merger. Left and right arrows aim, space drops a company."></canvas>
-<div id="hud"><div><h1>Merger</h1><button id="cut">Layoffs (1)</button></div><div id="nx">Next<canvas id="nc" width="80" height="80"></canvas></div><div id="worth"><div id="val">$0</div><p id="sub"></p></div></div>
+<div id="hud"><div><h1>Merger</h1><button id="cut">Team lunch (1)</button></div><div id="nx">Next<canvas id="nc" width="80" height="80"></canvas></div><div id="worth"><div id="val">$0</div><p id="sub"></p></div></div>
 <p id="say" role="status">Drop companies. Matching ones merge.</p>
 <dialog id="end" aria-labelledby="title"><div class="cols"><img id="card" alt=""><div>
 <h2 id="title"></h2><p id="why"></p><p id="msg"></p>
@@ -55,7 +55,7 @@ const T=[ // radius, colour, shade, tier, line the first time you reach it
   [16,'#ffd84d','#d9a81c','Idea',''],
   [22,'#ff9a5c','#d46c2c','Side project','It has a logo already.'],
   [29,'#ff6f91','#cf4166','Startup','Disrupting something. Details to follow.'],
-  [37,'#b58cff','#8258d6','Scale-up','Twice the staff, same output.'],
+  [37,'#b58cff','#8258d6','Scale-up','Twice the meetings, same output.'],
   [46,'#ffffff','#d3c8e6','Unicorn','Worth a billion. Has never made a dollar.'],
   [56,'#6fb6ff','#3d82d4','Decacorn','Ten unicorns in a trench coat.'],
   [67,'#ff5a4d','#c93328','Public company','Now answering to strangers.'],
@@ -75,7 +75,7 @@ const spawn=()=>({k:[0,0,0,1,1,1,2,2,3][Math.random()*9|0],a:Math.random()*A.len
 const fresh=()=>({c:[],now:spawn(),next:spawn(),wait:0,score:0,deals:0,cuts:1,top:0,big:null,mode:'play',best0:best});
 const say=t=>$('say').textContent=t,R=b=>T[b.k][0]*b.g;
 const nc=$('nc').getContext('2d');
-function hud(){nc.clearRect(0,0,80,80);company(nc,S.next,40,44,Math.min(32,T[S.next.k][0]*1.05));$('val').textContent=money(S.score);$('sub').textContent=dare?`To beat: ${money(dare)}`:best?`Best: ${money(best)}`:'Valuation';$('cut').disabled=!S.cuts||S.mode!=='play';$('cut').textContent=S.cuts?'Layoffs (1)':'Layoffs (0)'}
+function hud(){nc.clearRect(0,0,80,80);company(nc,S.next,40,44,Math.min(32,T[S.next.k][0]*1.05));$('val').textContent=money(S.score);$('sub').textContent=dare?`To beat: ${money(dare)}`:best?`Best: ${money(best)}`:'Valuation';$('cut').disabled=!S.cuts||S.mode!=='play';$('cut').textContent=S.cuts?'Team lunch (1)':'Team lunch (0)'}
 
 function drop(){
   if(S.mode!=='play'||S.wait>0||$('end').open)return;const r=T[S.now.k][0],x=Math.max(-HW+r,Math.min(HW-r,aim));
@@ -115,7 +115,7 @@ function step(dt){
 }
 function crash(){
   S.mode='over';if(!S.big)S.big={k:0,a:S.now.a,b:S.now.b};if(S.score>best){best=S.score;store.set('merger-best',best)}
-  store.set('merger-game',null);say('Market crash. The tank is full.');hud();clearTimeout(timer);timer=setTimeout(show,1400);
+  store.set('merger-game',null);say('The tank is full. That is a wrap.');hud();clearTimeout(timer);timer=setTimeout(show,1400);
 }
 
 function face(c,b,r,mood){ // drawn round 0,0
@@ -179,9 +179,9 @@ const plural=()=>`${S.deals} merger${S.deals===1?'':'s'}`,kind=()=>S.big.k===10?
 const url=()=>`${LINK}#beat-${S.score}`,full=()=>nameOf(S.big);
 const POSTS=[
   ()=>`Big news. After ${plural()}, I'm proud to introduce ${full()}, now valued at ${money(S.score)}.\n\nWe do not know what it does either.`,
-  ()=>`Today ${full()} was forced to close its doors.\n\nPeak valuation: ${money(S.score)}\nMergers: ${S.deals}\nProducts: 0`,
+  ()=>`Today I'm wrapping up my time building ${full()}.\n\nValuation: ${money(S.score)}\nMergers: ${S.deals}\nProducts: 0`,
   ()=>`I did ${plural()} and ended up with one ${kind()} called ${full()}.\n\nEveryone said the name was a mistake.\n\nThey were right.\n\nAgree?`,
-  ()=>`Excited to share that I'm leaving ${full()} to pursue other opportunities. The company was worth ${money(S.score)}, then I dropped one more startup in it.`];
+  ()=>`Excited to share that ${full()} is worth ${money(S.score)} and still has no idea what it sells. The tank is full, so we're calling it a strategy.`];
 const post=()=>`${POSTS[wording%POSTS.length]()}\n\n(It's a game called Merger. Can you beat ${money(S.score)}?)\n${url()}`;
 function words(){$('msg').textContent=post();$('post').href='https://www.linkedin.com/feed/?shareActive=true&text='+encodeURIComponent(post())}
 let file=null;
@@ -205,8 +205,8 @@ cv.addEventListener('pointermove',point);cv.addEventListener('pointerdown',e=>{i
 addEventListener('pointerup',e=>{if(down){down=false;point(e);drop()}});addEventListener('pointercancel',()=>down=false);
 document.addEventListener('keydown',e=>{if($('end').open||e.target.tagName==='BUTTON')return;if(e.key==='ArrowLeft')keys=-1;else if(e.key==='ArrowRight')keys=1;else if(e.key===' '||e.key==='Enter'){if(!e.repeat)drop()}else return;e.preventDefault()});
 document.addEventListener('keyup',e=>{if(/^Arrow(Left|Right)$/.test(e.key))keys=0});
-$('cut').onclick=()=>{if(!S.cuts||S.mode!=='play')return;const gone=S.c.filter(b=>b.k<2);if(!gone.length){say('Nobody small enough to let go.');return}
-  S.cuts=0;gone.forEach(b=>puffs.push({x:b.x,y:b.y,r:R(b),t:0,c:T[b.k][1]}));S.c=S.c.filter(b=>b.k>1);say(`${gone.length} small ${gone.length>1?'teams':'team'} let go by email.`);hud();cv.focus({preventScroll:true})};
+$('cut').onclick=()=>{if(!S.cuts||S.mode!=='play')return;const gone=S.c.filter(b=>b.k<2);if(!gone.length){say('Everyone here is too big for the lunch table.');return}
+  S.cuts=0;gone.forEach(b=>puffs.push({x:b.x,y:b.y,r:R(b),t:0,c:T[b.k][1]}));S.c=S.c.filter(b=>b.k>1);say(`${gone.length} small ${gone.length>1?'teams':'team'} went out for lunch. More room for you.`);hud();cv.focus({preventScroll:true})};
 $('again').onclick=()=>$('end').close();
 $('end').addEventListener('close',()=>{S=fresh();puffs=[];file=null;$('share').hidden=true;$('card').removeAttribute('src');say('Fresh funding. Try not to merge everything.');hud();cv.focus({preventScroll:true})});
 $('reword').onclick=()=>{wording++;words()};
