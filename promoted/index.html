@@ -1,99 +1,262 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Promoted</title>
-<meta name="claude:search" content="Promoted is a one-tap arcade game about climbing the corporate ladder. Players drop swinging office floors onto a wobbly tower, lose whatever overhangs, and earn sillier job titles as the sky turns from dawn to outer space. It ends with a parody promotion announcement and picture card to share on LinkedIn. A tower stacker, similar to Stack.">
+<meta name="description" content="A daily one-tap game about climbing the corporate ladder. Same challenge for everyone, three attempts a day.">
+<meta property="og:title" content="Promoted: today's career ladder challenge">
+<meta property="og:description" content="Stack floors, collect ridiculous job titles. Same challenge for everyone, three attempts a day.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kimsoochul-sk.github.io/promotion-game/promoted/">
+<meta property="og:image" content="https://kimsoochul-sk.github.io/promotion-game/promoted/preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Passion+One:wght@700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--ink:#1f2352;--red:#d92d3f}
+:root{color-scheme:light;--ink:#1f2352;--red:#d92d3f;--soft:#eef0ff}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;overflow:hidden;background:#ffc38c;color:var(--ink);font:500 17px/1.45 Outfit,system-ui,sans-serif}
+body{margin:0;overflow:hidden;background:#ffc38c;color:var(--ink);font:500 16px/1.45 Outfit,system-ui,sans-serif}
 #game{position:fixed;inset:0;width:100%;height:100%;border:0;padding:0;background:none;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 canvas{display:block;width:100%;height:100%}
-#hud{position:fixed;inset:0 0 auto;padding:16px;pointer-events:none;text-align:center;transition:color .6s}
+#hud{position:fixed;inset:0 0 auto;padding:14px 16px;pointer-events:none;text-align:center;transition:color .6s}
 #hud.high{color:#fff}#hud.over{display:none}
 h1,h2,#floor{font-family:"Passion One",Impact,sans-serif;font-weight:700;line-height:.95;margin:0}
-h1{font-size:clamp(52px,13vw,96px)}
-#floor{font-size:68px}#hud p{margin:4px 0 0;font-weight:700;font-size:18px}
-#hud.on h1,#hud:not(.on) #floor{display:none}
-#say{position:fixed;left:16px;right:16px;bottom:max(20px,env(safe-area-inset-bottom));margin:auto;width:fit-content;max-width:calc(100% - 32px);background:#fff;border-radius:14px;padding:11px 18px;text-align:center;font-weight:700;pointer-events:none}
+h1{font-size:clamp(50px,12vw,88px)}#floor{font-size:68px}
+#hud p{margin:4px 0 0;font-weight:700;font-size:18px}
+#hud.on h1,#hud.on #brief,#hud:not(.on) #floor,#hud:not(.on) #job{display:none}
+#brief{background:#fff;border-radius:14px;padding:10px 16px;margin:8px auto 0;width:fit-content;max-width:min(420px,100%)}
+#brief b{display:block;font-size:18px}#brief p{font-size:15px;font-weight:500;margin:0}
+#foot{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));margin:auto;max-width:460px;display:grid;gap:10px;justify-items:center;pointer-events:none}
+#say{background:#fff;border-radius:14px;padding:10px 18px;margin:0;text-align:center;font-weight:700}
 #say.pop{animation:pop .3s ease-out}@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.06)}}
-dialog{border:0;border-radius:20px;padding:18px;width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:#fff;color:var(--ink)}
-dialog::backdrop{background:#1f235259}
-.cols{display:grid;gap:16px}
-#card{width:100%;max-width:min(330px,34dvh);aspect-ratio:1;margin:auto;display:block;border-radius:12px;background:#ffc38c}
-h2{font-size:38px;color:var(--red)}
-#why{margin:4px 0 10px}
-#msg{background:#eef0ff;border-radius:12px;padding:12px 14px;margin:0 0 12px;white-space:pre-line;font-size:16px;overflow-wrap:anywhere}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-.btn{flex:1 1 130px;min-height:46px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font:700 16px Outfit,sans-serif;padding:8px 14px;cursor:pointer;text-decoration:none;text-align:center;display:flex;align-items:center;justify-content:center}
+#nav{display:flex;gap:8px;width:100%;pointer-events:auto}#nav.off{display:none}
+.btn{flex:1 1 130px;min-height:46px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font:700 16px Outfit,sans-serif;padding:8px 12px;cursor:pointer;text-decoration:none;text-align:center;display:flex;align-items:center;justify-content:center}
+#nav .btn{flex:1 1 0;padding:8px 6px;font-size:15px}
 .btn.main{background:var(--red);border-color:var(--red);color:#fff}
-#note{font-size:14px;margin:12px 0 0}
+[hidden]{display:none!important}
+dialog{border:0;border-radius:20px;padding:18px;width:min(720px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:#fff;color:var(--ink);overflow-y:auto}
+dialog.slim{width:min(520px,calc(100vw - 20px))}
+dialog::backdrop{background:#1f235266}
+.cols{display:grid;gap:14px}
+#card{width:100%;max-width:min(330px,34dvh);aspect-ratio:1;margin:auto;display:block;border-radius:12px;background:#ffc38c}
+h2{font-size:36px;color:var(--red)}
+dialog p{margin:4px 0 10px}
+#msg{background:var(--soft);border-radius:12px;padding:12px 14px;margin:0 0 12px;white-space:pre-line;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#stand{background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;margin:0 0 12px}
+#stand b{font:700 30px/1 "Passion One",Impact,sans-serif;color:#ffc531;display:block}#stand p{margin:2px 0 0}
+#stand .btn{margin-top:8px}
+form{display:grid;gap:10px;margin:0 0 12px}label{font-weight:700;display:grid;gap:4px}
+input{font:500 16px Outfit,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:10px;padding:10px 12px;width:100%;min-height:46px}
+.small{font-size:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.top .btn{flex:none}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--soft);border-radius:12px;padding:4px;margin-bottom:12px}
+.tabs button{border:0;background:none;color:var(--ink);font:700 14px Outfit,sans-serif;min-height:44px;border-radius:9px;cursor:pointer;padding:4px 2px}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+ol{list-style:none;margin:0;padding:0}
+#rows li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:10px}
+#rows li:nth-child(even){background:#f7f7ff}#rows li.you{background:#ffc531}
+#rows b{font:700 24px/1 "Passion One",Impact,sans-serif}#rows span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}#rows small{display:block;font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+#pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:14px 10px}
+#pins li{text-align:center;font-size:14px;line-height:1.3}#pins b{display:block;font-size:15px}
+.pin{width:74px;height:74px;display:block;margin:0 auto 6px}
+#pins li.no{color:#5d6187}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px;text-align:center}
+.stats div{background:var(--soft);border-radius:12px;padding:10px 4px;font-size:14px}.stats b{display:block;font:700 30px/1 "Passion One",Impact,sans-serif;color:var(--red)}
+#fresh{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 12px}#fresh div{display:flex;align-items:center;gap:8px;font-weight:700}#fresh .pin{width:44px;height:44px;margin:0}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}#game:focus-visible{outline-offset:-5px}
-@media(min-width:640px){#card{max-width:330px}.cols{grid-template-columns:300px 1fr;align-items:center}}
+@media(min-width:640px){.cols{grid-template-columns:300px 1fr;align-items:start}#card{max-width:330px}}
+@media(max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){#say.pop{animation:none}}
-</style></head><body>
+</style><script src="config.js"></script></head><body>
 <button id="game" aria-label="Drop the floor"><canvas id="cv"></canvas></button>
-<div id="hud"><h1>Promoted</h1><div id="floor">0</div><p id="job">Stack floors. Climb the ladder.</p></div>
-<p id="say" role="status">Tap, click or press space to drop the floor</p>
+<div id="hud"><h1>Promoted</h1><div id="brief"><b id="b1"></b><p id="b2"></p><p id="b3"></p></div><div id="floor">0</div><p id="job"></p></div>
+<div id="foot"><p id="say" role="status">Tap, click or press space to drop the floor</p>
+<div id="nav"><button class="btn" id="mode"></button><button class="btn" id="toBoard" hidden>Leaderboard</button><button class="btn" id="toPins">Career</button></div></div>
+
 <dialog id="end" aria-labelledby="title"><div class="cols"><img id="card" alt=""><div>
-<h2 id="title"></h2><p id="why"></p><p id="msg"></p>
-<div class="row"><button class="btn main" id="again">Reapply</button><a class="btn main" id="post" target="_blank" rel="noopener">Post on LinkedIn</a><button class="btn" id="reword">Reword post</button><button class="btn" id="copy">Copy post</button><button class="btn" id="copyimg">Copy picture</button></div>
-<p id="note" role="status"></p></div></div></dialog>
+<h2 id="title"></h2><p id="why"></p><div id="fresh"></div>
+<div id="stand" hidden><b id="s1"></b><p id="s2"></p><button class="btn" id="retry" hidden>Try again</button></div>
+<form id="join" hidden><p style="margin:0"><strong>Put yourself on the leaderboard.</strong></p><label>Display name<input id="jname" maxlength="24" minlength="2" required autocomplete="nickname"></label><label>Company (optional)<input id="jco" maxlength="40" autocomplete="organization"></label><p class="small" style="margin:0">Both are shown publicly to other players. A nickname is fine.</p><button class="btn main" id="jgo">Join leaderboard</button><p class="small" id="jnote" role="status" style="margin:0"></p></form>
+<p id="msg"></p>
+<div class="row"><button class="btn main" id="again"></button><a class="btn main" id="post" target="_blank" rel="noopener">Post on LinkedIn</a><button class="btn" id="share" hidden>Share with picture</button><button class="btn" id="reword">Reword post</button><button class="btn" id="copy">Copy post</button><a class="btn" id="save" download="promoted.png">Save picture</a><button class="btn" id="seeBoard" hidden>Leaderboard</button></div>
+<p class="small" id="note" role="status" style="margin:12px 0 0"></p></div></div></dialog>
+
+<dialog id="board" class="slim" aria-labelledby="bt"><div class="top"><h2 id="bt">Leaderboard</h2><button class="btn" data-close>Close</button></div>
+<div class="tabs" role="tablist"><button role="tab" data-t="today">Today</button><button role="tab" data-t="team">My company</button><button role="tab" data-t="companies">Companies</button><button role="tab" data-t="career">All time</button></div>
+<p id="binfo" role="status"></p><ol id="rows"></ol>
+<div class="row" style="margin-top:12px"><button class="btn" id="invite" hidden>Copy invite for colleagues</button><button class="btn" id="edit">Edit name and company</button></div></dialog>
+
+<dialog id="career" class="slim" aria-labelledby="ct"><div class="top"><h2 id="ct">Your career</h2><button class="btn" data-close>Close</button></div><div class="stats" id="stats"></div><ol id="pins"></ol></dialog>
 <script>
 {
 // The public address of the game. Change this if you host it somewhere else.
 const LINK='https://kimsoochul-sk.github.io/promotion-game/promoted/';
-const $=i=>document.getElementById(i),INK='#1f2352',FH=46,BASE=190,AMP=150;
+const API=window.PROMOTED_API?.url&&window.PROMOTED_API.key?{url:window.PROMOTED_API.url.replace(/\/+$/,''),key:window.PROMOTED_API.key}:null;
+const $=i=>document.getElementById(i),INK='#1f2352',FH=46,TRIES=3;
+// Daily conditions, by day number % 7. All lengths are whole tenths of a unit, so the server can replay a run
+// exactly. backend/promoted.sql holds the same base, tol, grow and amp: change both together.
+const RULE=[
+  {name:'Business as usual',tip:'Three perfect drops in a row win back some width.'},
+  {name:'Hiring freeze',tip:'Lost width never comes back.',grow:0},
+  {name:'Open-plan office',tip:'Wider floors, faster crane.',base:2300,speed:1.18},
+  {name:'Budget cuts',tip:'You start with a narrower floor.',base:1500},
+  {name:'Crunch time',tip:'Everything is urgent. The crane is much faster.',speed:1.35},
+  {name:'Return to office',tip:'The crane has a longer commute.',amp:1800},
+  {name:'Performance review',tip:'Perfect drops are stricter, but win back twice the width.',tol:25,grow:400}
+].map(r=>({base:1900,tol:50,grow:200,amp:1500,speed:1,...r}));
 const JOBS=[[0,'Unpaid Intern'],[2,'Paid Intern'],[4,'Junior Associate'],[6,'Associate'],[8,'Senior Associate'],[10,'Team Lead'],[13,'Manager'],[16,'Manager of Managers'],[19,'Director'],[22,'VP of Synergy'],[26,'Senior VP of Alignment'],[30,'Chief Vibes Officer'],[35,'CEO'],[40,'Board Member'],[46,'Serial Founder'],[53,'Thought Leader'],[62,'Keynote Speaker'],[75,'Retired Visionary']];
 const PERFECT=['Exceeds expectations.','Strong quarter.','Flawless execution.','That one goes in the review.'];
 const CUT=['Budget cuts.','We lost the west wing.','Right-sizing.','Those desks were optional.','Doing more with less.'];
 const WHY=['The role was eliminated. So was the floor.','Leaving to spend more time with gravity.','Your position was impacted, mostly by the ground.','The company is going in a different direction. You went down.','You have been released back into the market.'];
 const PAL=[['#ff6b57','#cf4436'],['#fff1d6','#e0c79c'],['#2fb7a8','#1c8579'],['#ffc531','#d8980f'],['#7a8cf5','#5263c9'],['#ff9dbb','#d96f92']];
 const SKY=[[0,'#ff9f7a','#ffe2ac'],[6,'#b7a4ee','#ffd9d2'],[12,'#52bdfa','#d6f3ff'],[26,'#3a63d8','#ffb7c5'],[40,'#2b1b70','#e8639a'],[60,'#090a24','#34308a']];
+// Badges: id, name, how to earn it, colour, icon path on a 24 grid.
+const PINS=[
+  ['first','Onboarded','Finish your first daily challenge',0,'M5 12l5 5 9-10'],
+  ['perfect3','Exceeds Expectations','3 perfect drops in a row',3,'M12 4l2.4 5 5.6.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.6-.8z'],
+  ['perfect6','Micromanager','6 perfect drops in a row',4,'M10 4a6 6 0 100 12 6 6 0 000-12zM14.5 14.5L20 20'],
+  ['director','Corner Office','Reach floor 19, Director',2,'M5 20V4h14v16M5 12h14M12 4v16'],
+  ['ceo','Golden Parachute','Reach floor 35, CEO',3,'M4 11a8 7 0 0116 0zM4 11l8 9 8-9M12 11v9'],
+  ['thought','Thought Leader','Reach floor 53',5,'M9 17h6M10 20h4M12 4a5.5 5.5 0 00-3 10v3h6v-3a5.5 5.5 0 00-3-10z'],
+  ['lean','Doing More With Less','Land 3 floors in a row on a sliver under 30 wide',0,'M6 4h12M6 20h12M12 7v10M9 10l3-3 3 3M9 14l3 3 3-3'],
+  ['fired','Not a Culture Fit','Fall off before floor 3',1,'M6 6l12 12M18 6L6 18'],
+  ['loop','Interview Loop','Use all three attempts in one day',4,'M19 8a8 8 0 10 1 6M19 4v4h-4'],
+  ['up','Growth Mindset','Beat your first attempt later the same day',2,'M4 18l6-7 4 3 6-8M15 6h5v5'],
+  ['streak3','Team Player','Play 3 days in a row',5,'M8 5v5M16 5v5M4 9h16M5 7h14v13H5z'],
+  ['streak7','Perfect Attendance','Play 7 days in a row',0,'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8v4l3 2'],
+  ['streak30','Company Lifer','Play 30 days in a row',3,'M7 4h10v5a5 5 0 01-10 0zM12 14v4M8 20h8'],
+  ['night','Always On','Play between midnight and 5 am',4,'M18 15A8 8 0 019 5a8 8 0 109 10z'],
+  ['poach','Headhunted','Beat a challenge someone sent you',2,'M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 100 8 4 4 0 000-8z'],
+  ['f100','Middle Management','Build 100 floors in total',1,'M6 20V9h12v11M9 9V5h6v4M10 13h4M10 16h4'],
+  ['f1000','Part of the Furniture','Build 1,000 floors in total',5,'M7 4v9h10V4M5 13h14v3H5zM7 16v4M17 16v4'],
+  ['colleague','Networking','Join a company on the leaderboard',2,'M8 11a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-6 10-6 10 0M13 15c4-2 8 0 8 4',1],
+  ['podium','Employee of the Day','Be in the top 3 with 10 or more players',3,'M9 20V9h6v11M3 20v-7h6M15 20v-5h6v5M3 20h18',1]
+].filter(p=>API||!p[5]);
 const job=n=>JOBS.findLast(j=>n>=j[0])[1],an=t=>(/^[AEIOU]/.test(t)?'an ':'a ')+t;
 const h=n=>{const x=Math.sin(n*127.1+11.7)*43758.5453;return x-Math.floor(x)};
 const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t).toString(16).padStart(2,'0')).join('');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const num=v=>Number(v).toLocaleString('en'),many=(v,w)=>`${num(v)} ${w}${v===1?'':'s'}`;
+// Everyone's day changes at midnight UTC. Day 1 is 26 December 2026.
+const today=()=>Math.floor(Date.now()/864e5)-Math.floor(Date.UTC(2026,11,25)/864e5);
+const left=()=>{const m=Math.ceil((864e5-Date.now()%864e5)/6e4);return m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60} min`};
+const uuid=()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const s=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return[s.slice(0,8),s.slice(8,12),s.slice(12,16),s.slice(16,20),s.slice(20)].join('-')};
 
-let S,bits=[],view={s:1,y:0},best=store.get('promoted-best',0),dare=0,wording=0,hop=1,from=null,land=0,last=0,canvas,endTimer=0;
-const top=()=>S.f[S.f.length-1];
-const fresh=()=>({f:[{x:0,w:BASE}],x:-AMP,d:1,w:BASE,run:0,streak:0,mode:'play',drop:0,why:0,best0:best});
+const C=Object.assign({id:uuid(),name:'',company:'',days:{},pins:{},floors:0,runs:0},store.get('promoted-career',{}));
+const keep=()=>store.set('promoted-career',C);keep();
+const dayOf=d=>C.days[d]||{t:0,b:0};
+const streak=()=>{let d=today(),k=0;if(!C.days[d])d--;while(C.days[d]){k++;d--}return k};
+
+let S,bits=[],view={s:1,y:0},best=store.get('promoted-best',0),dare=0,wording=0,hop=1,from=null,land=0,last=0,canvas,file=null,endTimer=0,daily=true,team='',stand=null,shown=0;
+const top=()=>S.f[S.f.length-1],n=()=>S.f.length-1;
+const px=(l,w)=>({x:(l+w/2)/10,w:w/10});
+function fresh(){
+  const day=today();if(dayOf(day).t>=TRIES)daily=false;
+  const r=daily?RULE[day%7]:RULE[0],seed=daily?day*97:Math.random()*1e6|0;
+  return{r,seed,day,daily,l:-r.base/2,W:r.base,f:[px(-r.base/2,r.base)],x:-r.amp/10,d:1,w:r.base/10,xs:[],streak:0,run3:0,slim:0,lean:0,mode:'play',drop:0,why:0,best0:best,run:null};
+}
 const say=t=>{const e=$('say');e.textContent=t;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')};
-const n=()=>S.f.length-1;
-function hud(){const k=n();$('hud').classList.toggle('on',k>0||S.mode!=='play');$('floor').textContent=k;$('job').textContent=k?job(k):dare?`Someone reached floor ${dare}. Outrank them.`:'Stack floors. Climb the ladder.';$('hud').classList.toggle('high',k>21);$('hud').classList.toggle('over',S.mode==='over')}
+function hud(){
+  const k=n(),on=S.xs.length>0||S.drop>0||S.mode!=='play',t=dayOf(S.day).t;$('hud').classList.toggle('on',on);$('nav').classList.toggle('off',on);
+  $('floor').textContent=k;$('job').textContent=job(k);$('hud').classList.toggle('high',k>21);$('hud').classList.toggle('over',S.mode==='over');
+  $('b1').textContent=S.daily?`Day ${S.day}: ${S.r.name}`:'Practice';
+  $('b2').textContent=S.daily?S.r.tip:`Unlimited and unranked. Next daily challenge in ${left()}.`;
+  $('b3').textContent=dare?`Someone reached floor ${dare}. Outrank them.`:S.daily?`Interview ${Math.min(TRIES,t+1)} of ${TRIES}. Same challenge for everyone.`:t?`Your best today: floor ${dayOf(S.day).b}`:'';
+  $('mode').textContent=S.daily?'Practice':t>=TRIES?'Daily done':'Daily';$('mode').disabled=!S.daily&&t>=TRIES;$('mode').style.opacity=$('mode').disabled?.6:1;
+}
+function reset(text){S=fresh();bits=[];from=null;hop=1;stand=null;file=null;$('share').hidden=true;$('card').removeAttribute('src');if(text)say(text);hud()}
+
+// Calls one of the database functions in backend/promoted.sql.
+async function rpc(fn,args){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
+  try{const r=await fetch(`${API.url}/rest/v1/rpc/${fn}`,{method:'POST',signal:c.signal,headers:{'content-type':'application/json',apikey:API.key,...(API.key.startsWith('eyJ')?{authorization:'Bearer '+API.key}:{})},body:JSON.stringify(args)});
+    const b=await r.text(),j=b?JSON.parse(b):null;if(!r.ok)throw Object.assign(new Error(j?.message||'failed'),{known:j?.code==='P0001'});return j}finally{clearTimeout(t)}
+}
+const getBoard=(b,d=today())=>rpc('promo_board',{p_player:C.id,p_board:b,p_day:d});
 
 function tap(){
-  if(S.mode!=='play'||S.drop||$('end').open)return;S.drop=.001;
+  if(S.mode!=='play'||S.drop||document.querySelector('dialog[open]'))return;
+  if(!S.xs.length){
+    if(S.daily&&S.day!==today()){reset('A new day has started. Fresh challenge.');return}
+    if(S.daily){const d=C.days[S.day]=dayOf(S.day);d.t++;S.nth=d.t;keep();if(API){S.run=rpc('promo_start',{p_player:C.id,p_day:S.day}).catch(e=>({fail:e}))}}
+  }
+  S.x=Math.round(S.x*10)/10;S.drop=.001;hud();
 }
+// Same rules as promo_replay() in backend/promoted.sql, in whole tenths.
 function settle(){
-  const t=top(),dx=S.x-t.x,over=t.w-Math.abs(dx);S.drop=0;
-  if(over<=4){
-    S.mode='over';S.why=Math.random()*WHY.length|0;bits.push({x:S.x,w:S.w,y:S.f.length*FH,vx:Math.sign(dx)*50,vy:40,r:0,vr:Math.sign(dx)*1.6,c:S.f.length,me:true});
-    if(n()>best){best=n();store.set('promoted-best',best)}
-    say(WHY[S.why]);hud();clearTimeout(endTimer);endTimer=setTimeout(show,1900);return;
+  const X=Math.round(S.x*10),bl=X-Math.floor(S.W/2),dx=bl-S.l,off=Math.abs(dx),s=Math.sign(dx);S.drop=0;S.xs.push(X);
+  if(off>=S.W-40){
+    S.mode='over';S.why=Math.random()*WHY.length|0;bits.push({x:S.x,w:S.w,y:S.f.length*FH,vx:s*50,vy:40,r:0,vr:s*1.6,c:S.f.length,me:true});
+    say(WHY[S.why]);finish();hud();clearTimeout(endTimer);endTimer=setTimeout(show,1900);return;
   }
-  const was=job(n());let w=t.w,x=t.x,text='';
-  if(Math.abs(dx)<=5){
-    S.streak++;text='Perfect. '+PERFECT[S.f.length%PERFECT.length];
-    if(S.streak%3===0&&w<BASE){w=Math.min(BASE,w+20);text='Three perfect floors. Extra headcount approved.'}
+  const was=job(n());let text='';
+  if(off<=S.r.tol){
+    S.streak++;S.run3=Math.max(S.run3,S.streak);text='Perfect. '+PERFECT[S.f.length%PERFECT.length];
+    if(S.streak%3===0&&S.W<S.r.base&&S.r.grow){const g=Math.min(S.r.base-S.W,S.r.grow);S.l-=Math.floor(g/2);S.W+=g;text='Three perfect floors. Extra headcount approved.'}
   }else{
-    S.streak=0;w=over;x=t.x+dx/2;const cw=Math.abs(dx),s=Math.sign(dx);
-    bits.push({x:x+s*(over/2+cw/2),w:cw,y:S.f.length*FH,vx:s*45,vy:30,r:0,vr:s*2.4,c:S.f.length});
-    if(cw>16)text=CUT[S.f.length%CUT.length];
+    S.streak=0;const e=s>0?S.l+dx+S.W-off:S.l+dx,cut=px(s>0?e:e,off);bits.push({x:cut.x,w:cut.w,y:S.f.length*FH,vx:s*45,vy:30,r:0,vr:s*2.4,c:S.f.length});
+    if(dx>0)S.l=bl;S.W-=off;if(off>160)text=CUT[S.f.length%CUT.length];
   }
-  S.f.push({x,w});land=1;const now=job(n());
+  const p=px(S.l,S.W);S.f.push(p);land=1;S.slim=S.W<300?S.slim+1:0;S.lean=Math.max(S.lean,S.slim);const now=job(n());
   if(now!==was)text=`Promoted to ${now}!`;
   if(dare&&n()===dare+1)text='You now outrank the person who sent you this.';
   if(text)say(text);
-  from=x;hop=0;S.w=w;S.d=n()%2?-1:1;S.x=-S.d*AMP;hud();
+  from=p.x;hop=0;S.w=p.w;S.d=n()%2?-1:1;S.x=-S.d*S.r.amp/10;hud();
 }
+function finish(){
+  const k=n(),d=C.days[S.day],won=[];C.floors+=k;C.runs++;if(k>best){best=k;store.set('promoted-best',best)}
+  const got=(id,ok)=>{if(ok&&!C.pins[id]&&PINS.some(p=>p[0]===id)){C.pins[id]=today();won.push(id)}},hr=new Date().getHours(),run=streak();
+  if(S.daily){if(S.nth===1)d.first=k;d.b=Math.max(d.b,k)}
+  got('first',S.daily);got('perfect3',S.run3>=3);got('perfect6',S.run3>=6);got('director',k>=19);got('ceo',k>=35);got('thought',k>=53);got('lean',S.lean>=3);got('fired',k<3);
+  got('loop',S.daily&&S.nth>=TRIES);got('up',S.daily&&S.nth>1&&k>d.first);got('streak3',run>=3);got('streak7',run>=7);got('streak30',run>=30);got('night',hr<5);got('poach',dare&&k>dare);got('f100',C.floors>=100);got('f1000',C.floors>=1000);
+  S.won=won;S.streakNow=run;keep();
+  if(S.daily&&API)submit(S);
+}
+async function submit(s){
+  s.net='wait';standing();
+  try{
+    const id=await s.run;if(id?.fail)throw id.fail;
+    await rpc('promo_submit',{p_player:C.id,p_run:id,p_xs:s.xs});s.net='ok';
+    if(C.name)await rank(s);
+  }catch(e){s.net=e.known?'no':'fail';s.err=e.message}
+  if(S===s)standing();
+}
+async function rank(s){
+  const [a,b]=await Promise.all([getBoard('today',s.day),C.company?getBoard('companies',s.day):null]);
+  if(!a.you)return;s.stand={rank:a.you.rank,total:a.total,score:a.you.score,co:b?.you?{rank:b.you.rank,total:b.total,name:b.you.name}:null};
+  if(a.you.rank<=3&&a.total>=10&&!C.pins.podium){C.pins.podium=today();s.won.push('podium');keep()}
+}
+const pct=s=>s.total>=10&&s.rank*2<=s.total?` (top ${Math.max(1,Math.ceil(s.rank/s.total*100))}%)`:'';
+function standing(){
+  const s=S,on=!!API&&s.daily&&s.mode==='over';$('stand').hidden=$('join').hidden=true;$('retry').hidden=true;$('seeBoard').hidden=!API;if(!on)return;
+  if(s.net==='ok'&&!C.name){$('join').hidden=false;if(!$('jco').value)$('jco').value=C.company||team;return}
+  $('stand').hidden=false;const t=s.stand;
+  if(t){$('s1').textContent=`#${num(t.rank)} of ${num(t.total)} today`;
+    $('s2').textContent=[pct(t)?`Top ${pct(t).match(/\d+/)[0]}% of players, on floor ${t.score}.`:`Your best today is floor ${t.score}.`,t.co?`${t.co.name} is #${t.co.rank} of ${many(t.co.total,'company').replace('companys','companies')}.`:''].filter(Boolean).join(' ')}
+  else{$('s1').textContent=s.net==='wait'?'Checking your ranking':'Not ranked';
+    $('s2').textContent=s.net==='wait'?'One moment.':s.net==='no'?(/attempts/.test(s.err)?'All three ranked attempts for today are already used.':'The leaderboard didn’t accept this run.'):s.net==='ok'?'Your score is saved, but the ranking didn’t load.':'The leaderboard couldn’t be reached. Your floor is saved on this device.';
+    $('retry').hidden=!(s.net==='ok'||s.net==='fail'&&!s.lost)}
+  if($('end').open&&s.mode==='over'){words();if(t)picture();pinsWon()}
+}
+$('retry').onclick=async()=>{const s=S;if(s.net==='ok'){s.net='wait';standing();try{await rank(s)}catch{}s.net='ok';standing();return}
+  const id=await s.run;if(id?.fail&&s.day===today())s.lost=true;if(id?.fail){$('s2').textContent='This run started without a connection, so it can’t be ranked.';$('retry').hidden=true}else submit(s)};
+async function saveProfile(name,company){
+  const c=t=>t.trim().replace(/\s+/g,' ');name=c(name);company=c(company);
+  await rpc('promo_profile',{p_player:C.id,p_name:name,p_company:company});C.name=name;C.company=company;
+  if(company&&!C.pins.colleague){C.pins.colleague=today();S.won?.push('colleague')}keep();
+}
+let after=null;
+$('join').onsubmit=async e=>{e.preventDefault();$('jgo').disabled=true;$('jnote').textContent='Saving…';
+  try{await saveProfile($('jname').value,$('jco').value);$('jnote').textContent='';if(S.mode==='over'&&S.daily){try{await rank(S)}catch{}}standing();
+    if(after){const f=after;after=null;f()}}
+  catch(e){$('jnote').textContent=e.known?'That name can’t be used. Try 2 to 24 letters, without links or symbols like @ and <.':'Couldn’t reach the leaderboard. Try again in a moment.'}
+  $('jgo').disabled=false};
 function step(dt){
   if(S.mode==='play'){
     if(S.drop){S.drop+=dt/.11;if(S.drop>=1)settle()}
-    else{S.x+=S.d*Math.min(430,145+n()*6)*dt;if(Math.abs(S.x)>AMP){S.x=Math.sign(S.x)*AMP;S.d=-Math.sign(S.x)}}
+    else if(!document.querySelector('dialog[open]')){const A=S.r.amp/10,v=Math.min(430,145+n()*6)*S.r.speed*(n()?.85+.3*h(S.seed+n()):1);S.x+=S.d*v*dt;if(Math.abs(S.x)>A){S.x=Math.sign(S.x)*A;S.d=-Math.sign(S.x)}}
   }
   hop=Math.min(1,hop+dt/.28);land=Math.max(0,land-dt/.35);
   bits.forEach(b=>{b.vy-=900*dt;b.y+=b.vy*dt;b.x+=b.vx*dt;b.r+=b.vr*dt});bits=bits.filter(b=>b.y>-900);
@@ -146,7 +309,7 @@ function scene(c,W,H,v,cx,live){
     if(!k){c.fillStyle=INK;c.fillRect(-17,-31,34,31);c.fillStyle='#bfeaff';c.fillRect(-14,-28,13,28);c.fillRect(1,-28,13,28);c.fillStyle='#d92d3f';c.fillRect(-24,-37,48,8)}});
   if(live){
     const line=(k,t,col)=>{const y=-(k+1)*FH;c.strokeStyle=col;c.lineWidth=3;c.setLineDash([9,7]);c.beginPath();c.moveTo(-hw,y);c.lineTo(hw,y);c.stroke();c.setLineDash([]);c.font='700 14px Outfit,sans-serif';const w=c.measureText(t).width+16,l=Math.max(-hw+26,-172);c.fillStyle=col;c.beginPath();c.roundRect(l,y-27,w,23,6);c.fill();c.fillStyle='#fff';c.textAlign='left';c.fillText(t,l+8,y-11)};
-    if(dare&&n()<=dare)line(dare,`To beat: ${dare}`,'#d92d3f');else if(!dare&&S.best0>2&&n()<=S.best0)line(S.best0,`Your best: ${S.best0}`,INK);
+    if(dare&&n()<=dare)line(dare,`To beat: ${dare}`,'#d92d3f');else if(!dare&&S.xs.length&&S.best0>2&&n()<=S.best0)line(S.best0,`Your best: ${S.best0}`,INK);
   }
   if(S.mode==='play'&&live){
     const y=-S.f.length*FH-24*(1-S.drop),ty=y-FH;
@@ -162,51 +325,95 @@ function frame(t){
   const dt=Math.min(.034,(t-last)/1000||0);last=t;const r=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;
   if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
   if(!document.hidden)step(dt);
-  const over=S.mode==='over',tall=S.f.length*FH+150,s=over?Math.min(W/420,H/(tall+190)):Math.min(W/360,H/560),y=over?0:Math.max(0,S.f.length*FH+58-H*.42/s),e=calm?1:1-Math.exp(-dt*(over?3:7));
+  const over=S.mode==='over',home=!S.xs.length&&!over,tall=S.f.length*FH+150,s=over?Math.min(W/420,H/(tall+190)):Math.min(W/360,H/(home?640:560)),y=over?0:home?-Math.max(0,120/s-30):Math.max(0,S.f.length*FH+58-H*.42/s),e=calm?1:1-Math.exp(-dt*(over?3:7));
   view.s+=(s-view.s)*e;view.y+=(y-view.y)*e;
   cx.setTransform(r,0,0,r,0,0);scene(cx,W,H,view,W/2,true);requestAnimationFrame(frame);
 }
 
-const url=()=>LINK&&`${LINK}#beat-${n()}`;
+const url=()=>`${LINK}#beat-${n()}`;
 const POSTS=[
-  j=>`I'm thrilled to announce that I've been promoted to ${j}.\n\nIt took ${n()} floors, no planning and a crane.`,
+  j=>`I'm thrilled to announce that I've been promoted to ${j}.\n\nIt took ${many(n(),'floor')}, no planning and a crane.`,
   j=>`Some personal news. As of today I am ${an(j)}.\n\nPeople ask how I did it. I tapped a screen ${n()+1} times. The last one ended my career.`,
-  j=>`They told me I'd never be ${an(j)}.\n\nThen I stacked ${n()} floors.\n\nThen I fell off.\n\nHere's what it taught me about leadership: nothing.`,
+  j=>`They told me I'd never be ${an(j)}.\n\nThen I stacked ${many(n(),'floor')}.\n\nThen I fell off.\n\nHere's what it taught me about leadership: nothing.`,
   j=>`Humbled and honored to step into the role of ${j}, and to step straight off the side of it at floor ${n()}.`];
-const text=()=>`${POSTS[wording%POSTS.length](job(n()))}\n\n(It's a game called Promoted. Think you can outrank me?)${url()?'\n'+url():''}`;
+function facts(){
+  const t=S.stand,a=[];if(!S.daily)return a;
+  a.push(`Promoted, day ${S.day} (${S.r.name}): floor ${n()}`);
+  if(t){a.push(`Ranked #${num(t.rank)} of ${num(t.total)} today${pct(t)}`);if(t.co)a.push(`${t.co.name}: #${num(t.co.rank)} of ${num(t.co.total)} on the company board`)}
+  if(S.streakNow>1)a.push(`${S.streakNow}-day streak`);
+  const b=S.won.map(i=>PINS.find(p=>p[0]===i)?.[1]).filter(Boolean);if(b.length)a.push(`New badge${b.length>1?'s':''}: ${b.join(', ')}`);
+  return a;
+}
+const text=()=>[POSTS[wording%POSTS.length](job(n())),facts().join('\n'),(S.daily?'Same challenge for everyone, three attempts a day. Can you outrank me?':"(It's a game called Promoted. Think you can outrank me?)")+'\n'+url()].filter(Boolean).join('\n\n');
 function words(){$('msg').textContent=text();$('post').href='https://www.linkedin.com/feed/?shareActive=true&text='+encodeURIComponent(text())}
+const pin=(p,on)=>{const[a,b]=on?PAL[p[3]]:['#e4e6f3','#c9cce0'];return`<svg class="pin" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25.5" r="21" fill="${b}"/><circle cx="24" cy="23" r="21" fill="${a}"/><circle cx="24" cy="23" r="17" fill="none" stroke="#fff" stroke-width="1.6" opacity=".8"/><path d="${p[4]}" transform="translate(12 11)" fill="none" stroke="${on?INK:'#8b8fb0'}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`};
+function pinsWon(){$('fresh').innerHTML=S.won.map(i=>PINS.find(p=>p[0]===i)).filter(Boolean).map(p=>`<div>${pin(p,true)}<span>${p[1]}</span></div>`).join('')}
 async function show(){
-  if(S.mode!=='over')return;const k=n();$('title').textContent=job(k);
-  $('why').textContent=[`Floor ${k}.`,WHY[S.why],dare?(k>dare?`You beat floor ${dare}. Send it back.`:`Floor ${dare} still outranks you.`):k>S.best0&&S.best0?'A new personal best.':best?`Your best is floor ${best}.`:''].filter(Boolean).join(' ');
-  $('note').textContent='To add the picture to your post, copy it, or press and hold to save it.';words();if(!$('end').open)$('end').showModal();$('again').focus({preventScroll:true});$('end').scrollTop=0;
-  await Promise.race([Promise.all([document.fonts.load('700 80px "Passion One"'),document.fonts.load('700 40px Outfit')]).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
-  if(S.mode!=='over')return;paint();$('card').src=canvas.toDataURL('image/png');$('card').alt=`Picture card: promoted to ${job(k)}, floor ${k}, beside the tower you built.`;
+  if(S.mode!=='over')return;const k=n(),t=dayOf(S.day).t;$('title').textContent=job(k);
+  $('why').textContent=[`Floor ${k}.`,WHY[S.why],dare?(k>dare?`You beat floor ${dare}. Send it back.`:`Floor ${dare} still outranks you.`):k>S.best0&&S.best0?'A new personal best.':best>k?`Your best is floor ${best}.`:''].filter(Boolean).join(' ');
+  const more=TRIES-t;$('again').textContent=S.daily&&more>0?`Reapply (${more} left today)`:S.daily?'Practice':'Reapply';
+  $('note').textContent='To add the picture to your post, save it first, then attach it.';standing();words();pinsWon();if(!$('end').open)$('end').showModal();$('again').focus({preventScroll:true});$('end').scrollTop=0;
+  await picture();
+}
+async function picture(){
+  const s=S;await Promise.race([Promise.all([document.fonts.load('700 80px "Passion One"'),document.fonts.load('700 40px Outfit')]).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+  if(S!==s||s.mode!=='over')return;paint();const t=s.stand;$('card').src=$('save').href=canvas.toDataURL('image/png');$('card').alt=`Picture card: promoted to ${job(n())}, floor ${n()}${t?`, ranked ${t.rank} of ${t.total} today`:''}, beside the tower you built.`;
+  canvas.toBlob(b=>{file=b&&new File([b],'promoted.png',{type:'image/png'});let ok=false;try{ok=!!file&&!!navigator.canShare?.({files:[file]})}catch{}$('share').hidden=!ok});
 }
 function paint(){
-  canvas=document.createElement('canvas');canvas.width=canvas.height=1080;const c=canvas.getContext('2d'),k=n();
+  canvas=document.createElement('canvas');canvas.width=canvas.height=1080;const c=canvas.getContext('2d'),k=n(),t=S.stand;
   scene(c,1080,1080,{s:Math.min(1.9,960/(S.f.length*FH+130)),y:0},810,false);
   const F=s=>`700 ${s}px "Passion One",Impact,sans-serif`,lines=[];let size=112;
+  const fit=(s,w,px,f)=>{do c.font=f(px);while(c.measureText(s).width>w&&(px-=2)>16);return s};
   for(;;size-=6){c.font=F(size);lines.length=0;let l='';for(const w of job(k).split(' ')){if(l&&c.measureText(l+' '+w).width>450){lines.push(l);l=w}else l=l?l+' '+w:w}lines.push(l);if(lines.length<4&&lines.every(l=>c.measureText(l).width<=450))break}
-  const bh=300+lines.length*size*.9,y=(1080-bh)/2;
+  const O=s=>`700 ${s}px Outfit,sans-serif`,more=S.daily?[`Day ${S.day}: ${S.r.name}`]:[];if(t?.co)more.push(`${t.co.name}: #${num(t.co.rank)} of ${num(t.co.total)} companies`);if(S.streakNow>1&&S.daily)more.push(`${S.streakNow}-day streak`);
+  const extra=t?150:0,bh=210+lines.length*size*.9+more.length*42+extra,y=(1000-bh)/2;
   c.fillStyle='#1f235240';c.beginPath();c.roundRect(50,y+14,530,bh,24);c.fill();c.fillStyle='#fff';c.beginPath();c.roundRect(50,y,530,bh,24);c.fill();
-  c.textAlign='left';c.fillStyle=INK;c.font='700 36px Outfit,sans-serif';c.fillText("I've been promoted to",88,y+76);
+  c.textAlign='left';c.fillStyle=INK;c.font=O(36);c.fillText("I've been promoted to",88,y+76);
   c.fillStyle='#d92d3f';c.font=F(size);lines.forEach((l,i)=>c.fillText(l,88,y+100+(i+.78)*size*.9));
-  const b=y+bh;c.fillStyle=INK;c.font=F(66);c.fillText('Floor '+k,88,b-106);c.font='700 30px Outfit,sans-serif';c.fillText('Outrank me in Promoted',88,b-48);
+  let b=y+100+lines.length*size*.9+66;c.fillStyle=INK;c.font=F(66);c.fillText('Floor '+k,88,b);
+  more.forEach(m=>{b+=42;c.fillText(fit(m,454,30,O),88,b)});
+  if(t){c.fillStyle=INK;c.beginPath();c.roundRect(50,y+bh-extra,530,extra,[0,0,24,24]);c.fill();c.fillStyle='#ffc531';c.fillText(fit(`#${num(t.rank)} of ${num(t.total)}`,454,76,F),88,y+bh-68);c.fillStyle='#fff';c.fillText(fit('players today'+pct(t),454,32,O),88,y+bh-24)}
+  c.font=O(32);c.fillStyle='#35406f';c.fillRect(0,1016,76+c.measureText('Outrank me in Promoted').width,64);c.fillStyle='#fff';c.fillText('Outrank me in Promoted',56,1056);
 }
+
+let tab='today',ask=0;
+async function openBoard(t=tab){
+  tab=t;const my=++ask;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));if(!$('board').open)$('board').showModal();
+  $('invite').hidden=!(C.company&&t!=='career');$('edit').textContent=C.name?'Edit name and company':'Add your name and company';$('rows').textContent='';
+  if(t==='team'&&!C.company){$('binfo').textContent='Add your company to compete against colleagues. Anyone who enters the same company name lands on the same board.';return}
+  $('binfo').textContent='Loading…';let d;try{d=await getBoard(t)}catch{if(my===ask)$('binfo').textContent='The leaderboard couldn’t be reached. Close this and try again in a moment.';return}
+  if(my!==ask)return;const day=today(),co=t==='companies';
+  $('binfo').textContent=!d.total?(t==='career'?'Nobody is on the board yet.':'Nobody is on today’s board yet. It could be you.'):{today:`Day ${day}, ${RULE[day%7].name}. ${many(d.total,'player')}. Best of three attempts. Resets in ${left()}.`,team:`${C.company} today. ${many(d.total,'colleague')} on the board.`,companies:`Each company scores the total of its best five players today. Company names are entered by players.`,career:`Every player’s best floor from each day, added up. ${many(d.total,'player')}.`}[t];
+  const list=[...d.top];if(d.you&&!list.some(r=>r.you))list.push(d.you);
+  for(const r of list){const li=document.createElement('li'),a=document.createElement('b'),s=document.createElement('span'),m=document.createElement('small'),v=document.createElement('b');a.textContent='#'+num(r.rank);s.textContent=r.name+(r.you&&!co?' (you)':'');
+    m.textContent=co?many(r.n,'player'):t==='today'?[job(r.score),r.company].filter(Boolean).join(', '):t==='team'?job(r.score):[many(r.n,'day'),r.company].filter(Boolean).join(', ');s.append(m);v.textContent=num(r.score);v.setAttribute('aria-label',many(r.score,'floor'));if(r.you)li.className='you';li.append(a,s,v);$('rows').append(li)}
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>openBoard(b.dataset.t));
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('toBoard').onclick=$('seeBoard').onclick=()=>openBoard();
+$('invite').onclick=async()=>{const u=`${LINK}#team-${encodeURIComponent(C.company)}`,m=`${C.company} needs you on today's Promoted leaderboard. Three attempts, one crane:\n${u}`;try{await navigator.clipboard.writeText(m);$('binfo').textContent='Invite copied. Paste it into your team chat.'}catch{$('binfo').textContent=m}};
+// The name form lives in the result dialog; lend it to the leaderboard for edits.
+$('edit').onclick=()=>{const f=$('join'),home=f.parentNode,next=f.nextElementSibling;$('jname').value=C.name;$('jco').value=C.company||team;$('jgo').textContent=C.name?'Save':'Join leaderboard';$('rows').before(f);f.hidden=false;$('jname').focus();
+  const back=()=>{home.insertBefore(f,next);f.hidden=true;$('jgo').textContent='Join leaderboard';$('board').removeEventListener('close',back);after=null;if(S.mode==='over')standing()};$('board').addEventListener('close',back);after=()=>{back();openBoard(C.company?'team':'today')}};
+$('toPins').onclick=()=>{const d=Object.values(C.days);$('stats').innerHTML=[[best,'best floor'],[streak(),'day streak'],[num(C.floors),'floors built'],[d.length,'days played']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
+  $('pins').innerHTML=PINS.map(p=>`<li class="${C.pins[p[0]]?'':'no'}">${pin(p,C.pins[p[0]])}<b>${p[1]}</b>${C.pins[p[0]]?'Earned. ':''}${p[2]}</li>`).join('');$('career').showModal()};
+$('mode').onclick=()=>{daily=!S.daily;reset(daily?'Daily challenge. Tap to drop the floor.':'Practice. Nothing here goes on your record.')};
+
 $('game').addEventListener('pointerdown',e=>{if(!e.button)tap()});
-document.addEventListener('keydown',e=>{if($('end').open||e.repeat)return;if(e.key===' '||e.key==='Enter'){e.preventDefault();tap()}});
+document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.repeat||e.target.closest?.('#nav'))return;if(e.key===' '||e.key==='Enter'){e.preventDefault();tap()}});
 $('again').onclick=()=>$('end').close();
-$('end').addEventListener('close',()=>{S=fresh();bits=[];from=null;hop=1;$('card').removeAttribute('src');say('Welcome back to the ground floor.');hud();$('game').focus({preventScroll:true})});
+$('end').addEventListener('close',()=>{const was=S.daily;reset();say(was&&!S.daily?'No interviews left today. This is practice.':'Welcome back to the ground floor.');$('game').focus({preventScroll:true})});
 $('reword').onclick=()=>{wording++;words()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(text());$('note').textContent='Copied. Paste it into a post or a team chat.'}catch{$('note').textContent='Your browser blocked that. Select the text above to copy it.'}};
-$('copyimg').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>canvas.toBlob(r))})]);$('note').textContent='Picture copied. Paste it into your post.'}catch{$('note').textContent='Your browser blocked that. Press and hold the picture, or right-click it, to save it.'}};
-function route(){const m=/^#beat-(\d{1,3})$/.exec(location.hash);dare=m?+m[1]:0;if(S)hud()}
-addEventListener('hashchange',route);
-function boot(d){
-  const o=d?.S;S=o&&Array.isArray(o.f)&&o.f.length?o:fresh();route();hud();view={s:Math.min(innerWidth/360,innerHeight/560),y:0};
-  if(S.mode==='over')endTimer=setTimeout(show,300);requestAnimationFrame(frame);
+$('share').onclick=async()=>{try{await navigator.share({files:[file],text:text()})}catch(e){if(e.name!=='AbortError')$('note').textContent='Sharing failed. Save the picture and copy the post instead.'}};
+function route(){
+  const m=/^#beat-(\d{1,3})$/.exec(location.hash),t=/^#team-(.{1,240})$/.exec(location.hash);dare=m?+m[1]:0;team='';
+  if(t&&API){try{team=decodeURIComponent(t[1]).slice(0,40)}catch{}if(team&&S)say(`${team} is recruiting. Play a round to join the team.`)}
+  if(S)hud();
 }
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));
-hot?.ready?hot.ready(boot):boot(hot?.data);
+addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.mode==='play'&&!S.xs.length&&!S.drop){if(S.day!==today()){daily=true;reset()}else hud()}});
+$('toBoard').hidden=!API;S=fresh();route();hud();view={s:Math.min(innerWidth/360,innerHeight/640),y:0};requestAnimationFrame(frame);
 }
 </script></body></html>
