@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Brick Me</title>
+<meta name="description" content="Turn any photo into a 3D wall of toy bricks, then knock it down. Your photo never leaves your device.">
+<meta property="og:title" content="Brick Me: your photo in 3D toy bricks">
+<meta property="og:description" content="Watch a photo build itself from bricks, then knock it down in as few throws as you can.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kimsoochul-sk.github.io/promotion-game/brick-me/">
+<meta property="og:image" content="https://kimsoochul-sk.github.io/promotion-game/brick-me/preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#141c3a;--sky:#3a62d8;--red:#c9241c}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--sky);color:var(--ink);font:400 16px/1.4 Rubik,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;object-fit:contain}
+h1,h2,#big{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+#hud{position:fixed;inset:0 0 auto;padding:14px 16px;display:flex;justify-content:space-between;align-items:start;gap:12px;color:#fff;pointer-events:none}
+h1{font-size:28px}#stat{margin:2px 0 0;text-align:right;font-weight:600;font-size:17px}
+#big{position:fixed;inset:18% 12px auto;text-align:center;color:#fff;font-size:clamp(34px,9vw,68px);text-shadow:0 4px 0 var(--ink);pointer-events:none}
+#foot{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));margin:auto;max-width:480px;display:grid;gap:10px;pointer-events:none}
+#say{justify-self:center;margin:0;color:#fff;font-weight:600;text-align:center;text-shadow:0 1px 3px #0b1640}
+.sheet{background:#fff;border-radius:16px;padding:16px;pointer-events:auto}.sheet p{margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{flex:1 1 100px;min-height:46px;border:0;border-radius:10px;background:#e6ebfa;color:var(--ink);font:600 16px Rubik,sans-serif;padding:8px 12px;cursor:pointer;text-decoration:none;text-align:center;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#play .btn{background:#fff}.btn.main{width:100%;background:var(--red)!important;color:#fff;flex-basis:100%}.btn:disabled{opacity:.55;cursor:default}[hidden]{display:none!important}
+#samples{margin-top:10px}.samp{flex:1;border:0;background:none;padding:0;font:600 14px Rubik,sans-serif;color:var(--ink);cursor:pointer}.samp canvas{display:block;width:100%;height:74px;object-fit:cover;border-radius:10px;margin-bottom:4px}
+.small{font-size:14px;color:#465072}
+dialog{border:0;border-radius:18px;padding:18px;width:min(460px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:#fff;color:var(--ink)}dialog::backdrop{background:#0b1640a0}
+dialog h2{font-size:28px}dialog p{margin:6px 0 12px}
+#crop{display:block;width:min(100%,44dvh);aspect-ratio:1;margin:12px auto;border-radius:12px;touch-action:none;cursor:grab;background:#e6ebfa}
+label.line{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-weight:600}input[type=range]{flex:1;accent-color:var(--red);height:28px}input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+fieldset{border:0;padding:0;margin:0 0 12px;display:flex;gap:8px}legend{font-weight:600;margin-bottom:6px;padding:0}fieldset label{flex:1;position:relative}fieldset input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}fieldset span{display:block;text-align:center;padding:10px 4px;border-radius:10px;background:#e6ebfa;font-weight:600}fieldset input:checked+span{background:var(--ink);color:#fff}fieldset input:focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
+#card{display:block;width:min(100%,42dvh);aspect-ratio:1;margin:12px auto;border-radius:12px;background:var(--sky)}#note{min-height:20px;margin:10px 0 0}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}#view:focus-visible{outline:3px solid #fff;outline-offset:-5px}
+@media(min-width:900px){#start{position:fixed;left:32px;bottom:32px;width:340px}}
+</style>
+<script type="importmap">{"imports":{"three":"../hazard-hunt/lib/three.module.min.js"}}</script></head><body>
+<canvas id="view" tabindex="0" role="application" aria-label="Your picture as a 3D brick wall. Tap the wall to throw a ball, drag to turn it. With a keyboard, use the arrow keys to aim and space to throw."></canvas>
+<div id="hud"><h1>Brick Me</h1><p id="stat"></p></div><div id="big" role="status"></div>
+<div id="foot"><p id="say" role="status"></p>
+<div class="sheet" id="start"><p id="intro">Turn a photo into a 3D wall of toy bricks, then knock it down.</p><button class="btn main" id="pick">Choose a photo</button><div class="row" id="samples"></div><p class="small" style="margin:10px 0 0">Your photo stays on this device. It is never uploaded.</p></div>
+<div class="row" id="play" hidden><button class="btn" id="fresh">New picture</button><button class="btn" id="redo">Rebuild</button><button class="btn" id="share">Share</button></div></div>
+<input type="file" id="file" accept="image/*" hidden>
+<dialog id="frame" aria-labelledby="ft"><h2 id="ft">Frame it</h2><canvas id="crop" width="640" height="640" tabindex="0" role="img" aria-label="Photo crop. Drag, or use the arrow keys, to move the photo."></canvas>
+<label class="line">Zoom <input type="range" id="zoom" min="1" max="4" step=".01" value="1"></label>
+<fieldset><legend>Detail</legend><label><input type="radio" name="n" value="32"><span>Chunky</span></label><label><input type="radio" name="n" value="48" checked><span>Medium</span></label><label><input type="radio" name="n" value="64"><span>Fine</span></label></fieldset>
+<label class="line"><input type="checkbox" id="raised" checked> Raise the bright parts</label>
+<div class="row"><button class="btn" id="cancel">Cancel</button><button class="btn main" id="build">Build it</button></div></dialog>
+<dialog id="out" aria-labelledby="ot"><h2 id="ot">Show it off</h2><img id="card" alt="Your picture built from bricks">
+<div class="row"><a class="btn main" id="post" target="_blank" rel="noopener">Post on LinkedIn</a><button class="btn" id="send" hidden>Share with picture</button><a class="btn" id="save" download="brick-me.png">Save picture</a><button class="btn" id="film">Make a video</button><button class="btn" id="link">Copy 3D link</button><button class="btn" id="close">Back</button></div><p class="small" id="note" role="status"></p></dialog>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from '../hazard-hunt/lib/OrbitControls.js';
+import {RoundedBoxGeometry} from '../hazard-hunt/lib/RoundedBoxGeometry.js';
+import {RoomEnvironment} from '../hazard-hunt/lib/RoomEnvironment.js';
+// The public address of the game. Change this if you host it somewhere else.
+const LINK='https://kimsoochul-sk.github.io/promotion-game/brick-me/';
+const $=i=>document.getElementById(i),V=THREE.Vector3,W=12,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// 48 brick colours. The order is part of the 3D link format, so never reorder them.
+const PAL='f4f4f0 c9cdd0 969ca1 63686d 3a3e43 17191c 5b1a1a a3201d d9342b f0685a f7a6a0 fbd3c4 f2b48c d98e62 a9653d 6d4028 3f281d e8762c f7a823 fbd34a fbefa0 b9c94a 6aa84a 2f7d3e 1c4a34 8fd4c1 2a9d96 9fd0ee 4a9bd9 2560b0 1b2f66 7a57a8 e6d9bd cbb78f a39670 7d7a4e 55562f a9b89a 7f957f 55705f a7b7c2 7890a0 4f6577 2f4152 c79a86 9a7265 b8a2b8 5a4a42'.split(' ');
+const toLab=(r,g,b)=>{const f=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4;r=f(r);g=f(g);b=f(b);const l=Math.cbrt(.4122*r+.5363*g+.0815*b),m=Math.cbrt(.2119*r+.6807*g+.1074*b),s=Math.cbrt(.0883*r+.2817*g+.63*b);return[.2105*l+.7936*m-.0041*s,1.978*l-2.4286*m+.4506*s,.0259*l+.7828*m-.8087*s]};
+const LAB=PAL.map(h=>toLab(...[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)))),COL=PAL.map(h=>new THREE.Color('#'+h));
+
+let R;try{R=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,preserveDrawingBuffer:false})}catch{$('say').textContent='This game needs 3D graphics (WebGL), which this browser has turned off.';throw new Error('no webgl')}
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.NeutralToneMapping;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.5,160);scene.background=new THREE.Color('#3a62d8');scene.fog=new THREE.Fog('#3a62d8',46,90);
+scene.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.62;
+const sun=new THREE.DirectionalLight('#fff3df',2.5);sun.position.set(-9,17,15);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-15,right:15,top:16,bottom:-12,near:1,far:50});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;scene.add(sun);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(260,260),new THREE.MeshStandardMaterial({color:'#3a62d8',roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.4;floor.receiveShadow=true;
+const base=new THREE.Mesh(new RoundedBoxGeometry(W+2,.4,4.4,3,.12),new THREE.MeshStandardMaterial({color:'#f4f4f0',roughness:.4}));base.position.y=-.2;base.receiveShadow=base.castShadow=true;scene.add(floor,base);
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.62,32,20),new THREE.MeshStandardMaterial({color:'#fbd34a',roughness:.25}));ball.castShadow=true;ball.visible=false;scene.add(ball);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.07,10,40),new THREE.MeshBasicMaterial({color:'#fff'}));ring.visible=false;scene.add(ring);
+const ctl=new OrbitControls(cam,$('view'));Object.assign(ctl,{enablePan:false,minPolarAngle:.5,maxPolarAngle:1.6,minDistance:12,maxDistance:60,enableDamping:true,dampingFactor:.09});
+let dirty=3;ctl.addEventListener('change',()=>dirty=3);
+
+// ---------- picture to bricks
+function shrink(src,n){let c=src;while(c.width/2>=n*1.5){const d=document.createElement('canvas');d.width=d.height=Math.round(c.width/2);d.getContext('2d').drawImage(c,0,0,d.width,d.width);c=d}const d=document.createElement('canvas');d.width=d.height=n;const x=d.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(c,0,0,n,n);return x.getImageData(0,0,n,n).data}
+function toGrid(src,n){
+  const d=shrink(src,n),L=[];for(let i=0;i<n*n;i++)L.push(toLab(d[i*4],d[i*4+1],d[i*4+2]));
+  // gentle automatic contrast, so dull photos still read well in brick colours
+  const s=L.map(a=>a[0]).sort((a,b)=>a-b),lo=s[s.length*.02|0],hi=s[s.length*.98|0],k=Math.min(1.2,.85/Math.max(.2,hi-lo)),mid=(lo+hi)/2,to=mid+(.6-mid)*.25;
+  for(const a of L){if(k>1)a[0]=to+(a[0]-mid)*k;a[1]*=1.08;a[2]*=1.08}
+  const g=new Uint8Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,a=L[i];let b=0,bd=9;for(let j=0;j<PAL.length;j++){const q=LAB[j],e=(a[0]-q[0])**2+1.6*((a[1]-q[1])**2+(a[2]-q[2])**2);if(e<bd)bd=e,b=j}g[i]=b;const q=LAB[b];for(const[dx,dy,w]of[[1,0,.4375],[-1,1,.1875],[0,1,.3125],[1,1,.0625]]){const X=x+dx,Y=y+dy;if(X<0||X>=n||Y>=n)continue;const t=L[Y*n+X];for(let c=0;c<3;c++)t[c]+=(a[c]-q[c])*w*(c?.12:.3)}}
+  return g;
+}
+const A64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',LN=1024;
+const pack=g=>[...g].map(v=>A64[v]).join(''),unpack=s=>Uint8Array.from(s,c=>A64.indexOf(c));
+
+// ---------- the wall. Everything inside `wall` is measured in studs.
+const wall=new THREE.Group();scene.add(wall);const mat=new THREE.MeshStandardMaterial({roughness:.32}),geos={};
+function geo(l,d){return geos[l+'-'+d]??=(()=>{const P=[],Q=[],put=(g,x=0,z=0,rot)=>{if(rot)g.rotateX(Math.PI/2);g.translate(x,0,z);const n=g.index?g.toNonIndexed():g;P.push(...n.attributes.position.array);Q.push(...n.attributes.normal.array)};put(new RoundedBoxGeometry(l-.03,.97,d,1,.05));for(let i=0;i<l;i++){put(new THREE.CylinderGeometry(.3,.31,.2,14,1,true),i-(l-1)/2,d/2+.1,true);put(new THREE.CircleGeometry(.3,14),i-(l-1)/2,d/2+.2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3));return g})()}
+let S=null,meshes=[],mode='idle',clock=0;const O=new THREE.Object3D(),Z=new THREE.Quaternion(),qa=new THREE.Quaternion(),va=new V(),UP=new V(0,1,0);
+function make(grid,n,raised,src){
+  for(const m of meshes){wall.remove(m);m.dispose()}meshes=[];const D=raised?2.6:1.2,B=[],by={},H=new Int8Array(n*n);
+  // depth comes from softened brightness, so faces look rounded rather than spiky
+  if(raised){const w=Math.round(n/32);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let t=0,k=0;for(let j=-w;j<=w;j++)for(let i=-w;i<=w;i++){const X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<n&&Y<n)t+=LAB[grid[Y*n+X]][0],k++}H[y*n+x]=Math.round(t/k*6)}}
+  for(let y=0;y<n;y++)for(let x=0;x<n;){const c=grid[y*n+x];let l=1;while(l<4&&x+l<n&&grid[y*n+x+l]===c&&H[y*n+x+l]===H[y*n+x])l++;if(l>1&&(x+y)%5===0)l--;
+    const h=raised?H[y*n+x]*.36-1.1:0,b={l,c,row:n-1-y,x0:x,home:new V(x+l/2-n/2,n-y-.5,h),p:new V(),v:new V(),q:new THREE.Quaternion(),w:new V(),st:0,t0:0};B.push(b);(by[l]??=[]).push(b);x+=l}
+  for(const l in by){const m=new THREE.InstancedMesh(geo(+l,D),mat,by[l].length);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;by[l].forEach((b,i)=>{b.m=m;b.i=i;m.setColorAt(i,COL[b.c])});meshes.push(m);wall.add(m)}
+  wall.scale.setScalar(W/n);S={n,D,B,grid,raised,src,throws:0,down:0,won:false,pile:new Float32Array(64*64)};rebuild();
+}
+const put=(b,p,q)=>{O.position.copy(p);O.quaternion.copy(q);O.updateMatrix();b.m.setMatrixAt(b.i,O.matrix)},flush=()=>{for(const m of meshes)m.instanceMatrix.needsUpdate=true};
+function rebuild(){const n=S.n;S.throws=S.down=0;S.won=false;S.pile.fill(0);S.t=0;ball.visible=false;flight=null;S.len=calm?.3:2.6;for(const b of S.B){b.st=0;b.q.identity();b.v.set(0,0,0);b.t0=(b.row+Math.random()*3)/n*S.len*.82}mode='build';big('');stat()}
+const stat=()=>$('stat').textContent=S?`${S.B.length.toLocaleString('en')} bricks${S.throws?`\n${S.throws} ${S.throws===1?'throw':'throws'}`:''}`:'';$('stat').style.whiteSpace='pre-line';
+const big=t=>$('big').textContent=t,say=t=>$('say').textContent=t;
+
+// ---------- throwing
+let flight=null;
+function hitPoint(cx,cy){const r=$('view').getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,1-(cy-r.top)/r.height*2),cam);const o=ray.ray.origin,d=ray.ray.direction,t=-o.z/(d.z||1e-6);return t>0?o.clone().addScaledVector(d,t):null}
+function throwAt(p){if(mode!=='ready'||flight||!p)return;if(Math.abs(p.x)>W/2+.5||p.y<-.6||p.y>W+.5){say('Tap the wall itself to throw.');return}p.y=Math.max(.2,p.y);S.throws++;stat();say('');const from=cam.position.clone().lerp(p,.25);from.y-=1.5;flight={a:from,b:p,t:0,hit:false,d:p.clone().sub(from).normalize()};ball.visible=true;tone(420,.18,.08,'sine',180)}
+function loose(b,x,y,z,s=5){b.st=1;S.down++;b.v.set(x,y,z);b.w.set((Math.random()-.5)*s,(Math.random()-.5)*s,(Math.random()-.5)*s)}
+function impact(p,d){
+  const n=S.n,k=n/W,x=p.x*k,y=p.y*k,Rr=n*.085;let hit=0;
+  for(const b of S.B)if(b.st===0){const dx=Math.max(0,Math.abs(b.home.x-x)-b.l/2),dy=Math.max(0,Math.abs(b.home.y-y)-.5),e=Math.hypot(dx,dy);if(e<Rr){const f=1-e/Rr*.6,a=Math.atan2(b.home.y-y,b.home.x-x);loose(b,(d.x*9+Math.cos(a)*5*Math.random())*k*f,(3+Math.sin(a)*4+Math.random()*3)*k*f,(d.z*13+Math.random()*3-1.5)*k*f,16);hit++}}
+  // whatever has lost its path down to the base falls
+  const at=new Array(n*n).fill(null),seen=new Set(),q=[];for(const b of S.B)if(b.st===0)for(let i=0;i<b.l;i++)at[b.row*n+b.x0+i]=b;
+  for(let i=0;i<n;i++){const b=at[i];if(b&&!seen.has(b)){seen.add(b);q.push(b)}}
+  while(q.length){const b=q.pop(),near=[];for(let i=0;i<b.l;i++){if(b.row)near.push(at[(b.row-1)*n+b.x0+i]);if(b.row<n-1)near.push(at[(b.row+1)*n+b.x0+i])}if(b.x0)near.push(at[b.row*n+b.x0-1]);if(b.x0+b.l<n)near.push(at[b.row*n+b.x0+b.l]);for(const c of near)if(c&&!seen.has(c)){seen.add(c);q.push(c)}}
+  const dir=Math.sign(d.z)||-1;for(const b of S.B)if(b.st===0&&!seen.has(b))loose(b,(Math.random()-.5)*2*k,0,dir*(1+Math.random()*2)*k,5);
+  // and if the weight is no longer above the feet, the rest topples
+  let lo=1e9,hi=-1e9,sx=0,m=0;for(const b of S.B)if(b.st===0){sx+=b.home.x*b.l;m+=b.l;if(!b.row){lo=Math.min(lo,b.home.x-b.l/2);hi=Math.max(hi,b.home.x+b.l/2)}}
+  if(m&&(sx/m<lo||sx/m>hi)){const s=sx/m<lo?-1:1;for(const b of S.B)if(b.st===0){const h=b.home.y/n;loose(b,s*(h*7+Math.random())*k,-h*k,dir*(h*6+Math.random()*2)*k,4)}big('Timber!');setTimeout(()=>$('big').textContent==='Timber!'&&big(''),900);rumble()}
+  crash(hit);
+}
+function ground(x,z){const i=clamp(Math.floor(x/S.n*20+32),0,63),j=clamp(Math.floor(z/S.n*20+32),0,63);return[S.pile[j*64+i],i,j]}
+// rubble settles into heaps: height moves to the lowest neighbour instead of stacking into towers
+function heap(i,j,v){for(let k=0;k<12;k++){let a=i,b=j,h=S.pile[j*64+i]-.6;for(const[p,q]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=clamp(i+p,0,63),w=clamp(j+q,0,63);if(S.pile[w*64+u]<h)h=S.pile[w*64+u],a=u,b=w}if(a===i&&b===j)break;i=a;j=b}S.pile[j*64+i]+=v}
+function fall(dt){
+  const n=S.n,k=n/W,g=24*k,cell=(n/20)**2,fl=-.4*k;let live=0;
+  for(const b of S.B){if(b.st===1){live++;b.v.y-=g*dt;b.p.addScaledVector(b.v,dt);const s=b.w.length();if(s>.01){qa.setFromAxisAngle(va.copy(b.w).divideScalar(s),s*dt);b.q.premultiply(qa)}
+      const on=Math.abs(b.p.x)<(W/2+1)*k&&Math.abs(b.p.z)<2.2*k,[h,i,j]=ground(b.p.x,b.p.z),y=(on?0:fl)+h;
+      if(b.p.y<y+.55&&b.v.y<0){b.p.y=y+.55;
+        // roll off steep heaps
+        let bi=0,bj=0,bh=h-1.1;for(const[a,c]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=clamp(i+a,0,63),w=clamp(j+c,0,63),z=S.pile[w*64+u];if(z<bh)bh=z,bi=a,bj=c}
+        if((bi||bj)&&(b.n=(b.n||0)+1)<5){b.v.set(bi*3*k,1.4*k,bj*3*k);continue}
+        if(b.v.y<-3*k){b.v.y*=-.32;b.v.x*=.6;b.v.z*=.6;b.w.multiplyScalar(.7)}
+        else{let best=0,ax=null,half=.5;for(const[e,hf]of[[new V(1,0,0),b.l/2],[new V(0,1,0),.5],[new V(0,0,1),S.D/2]]){const u=e.applyQuaternion(b.q);if(Math.abs(u.y)>best)best=Math.abs(u.y),ax=u,half=hf}if(ax.y<0)ax.negate();b.to=qa.clone().setFromUnitVectors(ax,UP).multiply(b.q);b.y=y+half;heap(i,j,b.l*S.D/cell*.9);b.st=2;b.f=0}}
+      put(b,b.p,b.q)}
+    else if(b.st===2){live++;b.f+=dt*7;b.q.slerp(b.to,Math.min(1,b.f));b.p.y+=(b.y-b.p.y)*Math.min(1,b.f);put(b,b.p,b.q);if(b.f>=1)b.st=3}}
+  return live;
+}
+// ---------- sound
+let AC,noise;const audio=()=>{try{AC??=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch{}};
+function tone(f,d,v,type='sine',to=0){const a=AC;if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d)}
+function hiss(at,d,v,f){const a=AC;if(!a)return;if(!noise){noise=a.createBuffer(1,a.sampleRate*.5,a.sampleRate);const c=noise.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}const s=a.createBufferSource(),g=a.createGain(),b=a.createBiquadFilter(),t=a.currentTime+at;s.buffer=noise;b.type='bandpass';b.frequency.value=f;b.Q.value=2.5;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b).connect(g).connect(a.destination);s.start(t,Math.random()*.2,d)}
+const crash=h=>{tone(120,.2,.2,'sine',50);for(let i=0;i<Math.min(16,4+h/8);i++)hiss(.02+Math.random()*.7,.05,.22,1800+Math.random()*2600)},rumble=()=>{for(let i=0;i<40;i++)hiss(.2+Math.random()*1.3,.05,.2,1200+Math.random()*3000)};
+
+// ---------- loop
+const ez=u=>1-(1-u)**3;let last=0,aim=null,clicks=0;
+function step(dt){
+  clock+=dt;if(!S)return false;let act=false;
+  if(mode==='build'){act=true;S.t+=dt;let left=0,land=0;for(const b of S.B){const u=clamp((S.t-b.t0)/(calm?.05:.42),0,1);if(u<1)left++;else if(!b.st&&!b.ok)land++,b.ok=true;b.p.copy(b.home);b.p.y+=(1-ez(u))*S.n*.75;b.p.z+=(1-u)*S.n*.12;if(u===0)b.p.y=-999;put(b,b.p,Z)}flush();if(land&&clock-clicks>.045){clicks=clock;hiss(0,.035,.12,2600+Math.random()*1800)}
+    if(!left){mode='ready';for(const b of S.B){b.ok=false;b.p.copy(b.home)}if(!film&&$('start').hidden)say(S.dare?`Someone knocked this down in ${S.dare}. Can you?`:'Tap to throw. Drag to turn it.')}}
+  if(flight){act=true;const f=flight;f.t+=dt/.3;if(f.t<1){ball.position.lerpVectors(f.a,f.b,f.t);ball.position.y+=Math.sin(f.t*Math.PI)*.8}else{if(!f.hit){f.hit=true;impact(f.b,f.d);f.v=new V(f.d.x*6,2.5,f.d.z*9)}f.v.y-=24*dt;ball.position.addScaledVector(f.v,dt);if(ball.position.y<.25&&f.v.y<0){f.v.y*=-.45;ball.position.y=.25}if(f.t>5){flight=null;ball.visible=false}else if(f.t>2.2)f.free=true}}
+  if(mode==='ready'&&S.down){const live=fall(dt);if(live){act=true;flush()}
+    if(flight?.free&&S.down<S.B.length){flight=null;ball.visible=false;if(!$('say').textContent)say(`${Math.floor(S.down/S.B.length*100)}% down. Keep going.`)}
+    if(!live&&!S.won&&S.down===S.B.length){S.won=true;S.best=Math.min(S.best||99,S.throws);big(`Down in ${S.throws}!`);say(S.dare?(S.throws<S.dare?`You beat ${S.dare}. Send your own back.`:S.throws===S.dare?`A tie with ${S.dare}. Rebuild and try again.`:`${S.dare} still leads. Rebuild and try again.`):'Rebuild to try for fewer throws, or share it.');[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.22,.09,'triangle'),i*95));act=true}}
+  ring.visible=!!aim&&mode==='ready';if(aim){ring.position.set(aim.x,aim.y,S.D/2*W/S.n+.35)}
+  return act;
+}
+function draw(){R.render(scene,cam)}
+function loop(now){const dt=Math.min(.034,(now-last)/1000||0);last=now;if(!document.hidden&&!film){ctl.update();if(step(dt))dirty=2;if(dirty>0){dirty--;draw()}}requestAnimationFrame(loop)}
+function home(){const a=innerWidth/innerHeight,wide=innerWidth>=900,t=Math.tan(17*Math.PI/180),d=Math.max(9.2/t,7.6/(t*a));cam.position.set(d*.36,W/2+d*.12,d*.93);ctl.target.set(0,W/2-(wide?.3:1.1),0);if(!$('start').hidden){if(wide)ctl.target.x=cam.position.x=0,cam.position.x=d*.3;else ctl.target.y=W/2-3.6*(a<.8?1.5:1)}ctl.update();dirty=3}
+function size(){R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();home()}addEventListener('resize',()=>film||size());
+let press=null;const el=$('view');el.addEventListener('pointerdown',e=>{audio();press=press||e.button?{bad:1}:{x:e.clientX,y:e.clientY,id:e.pointerId}});el.addEventListener('pointerup',e=>{const p=press;press=null;if(p&&!p.bad&&p.id===e.pointerId&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<9){aim=null;$('start').hidden&&throwAt(hitPoint(e.clientX,e.clientY))}});el.addEventListener('pointercancel',()=>press=null);
+el.addEventListener('keydown',e=>{const k={ArrowLeft:[-.5,0],ArrowRight:[.5,0],ArrowUp:[0,.5],ArrowDown:[0,-.5]}[e.key];if(!$('start').hidden)return;if(k){e.preventDefault();aim??=new V(0,2,0);aim.x=clamp(aim.x+k[0],-W/2,W/2);aim.y=clamp(aim.y+k[1],.2,W);dirty=3}else if(e.key===' '||e.key==='Enter'){e.preventDefault();audio();aim??=new V(0,2,0);throwAt(aim.clone())}});
+
+// ---------- pictures
+const cv=(f,s=512)=>{const c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');x.scale(s/100,s/100);f(x);return c};
+const P=(x,f,d)=>{x.fillStyle=f;x.fill(new Path2D(d))},C=(x,f,a,b,r,s=r)=>{x.fillStyle=f;x.beginPath();x.ellipse(a,b,r,s,0,0,7);x.fill()};
+const SAMPLES=[['Cat',x=>{x.fillStyle='#8fd4c1';x.fillRect(0,0,100,100);P(x,'#e8762c','M22 100 C18 74 28 62 50 62 S82 74 78 100Z');P(x,'#fbefa0','M38 100 C36 82 42 74 50 74 S64 82 62 100Z');P(x,'#e8762c','M19 14 L42 26 L58 26 L81 14 L83 46 C84 64 68 74 50 74 S16 64 17 46Z');P(x,'#f7a6a0','M24 22 L36 29 L25 38ZM76 22 L64 29 L75 38Z');P(x,'#a9653d','M45 26h3v13h-3zM52 26h3v13h-3zM17 48h11v3H17zM18 56h10v3H18zM72 48h11v3H72zM72 56h10v3H72z');C(x,'#fbefa0',50,59,14,10);C(x,'#17191c',37,47,5.5,7);C(x,'#17191c',63,47,5.5,7);C(x,'#fff',39,44.5,2.2);C(x,'#fff',65,44.5,2.2);P(x,'#d9342b','M46 54h8l-4 5z');x.strokeStyle='#3f281d';x.lineWidth=1.8;x.stroke(new Path2D('M50 59 Q46 65 41 62 M50 59 Q54 65 59 62'))}],
+ ['Coffee',x=>{x.fillStyle='#fbd34a';x.fillRect(0,0,100,100);x.fillStyle='#a9653d';x.fillRect(0,78,100,22);x.lineWidth=8;x.strokeStyle='#d9342b';x.beginPath();x.ellipse(71,57,13,13,0,0,7);x.stroke();P(x,'#d9342b','M22 38H70V76Q70 86 60 86H32Q22 86 22 76Z');P(x,'#a3201d','M60 38H70V76Q70 86 60 86H56Q60 84 60 76Z');C(x,'#f4f4f0',46,38,24,6);C(x,'#6d4028',46,38.5,20,4);x.strokeStyle='#fff';x.lineWidth=4;x.lineCap='round';x.stroke(new Path2D('M36 26 Q30 20 36 14 T36 4 M54 26 Q48 20 54 14 T54 4'))}],
+ ['Rocket',x=>{x.fillStyle='#1b2f66';x.fillRect(0,0,100,100);for(const[a,b]of[[12,16],[82,12],[88,44],[10,52],[22,80],[76,78],[30,8],[92,70],[16,34]])C(x,'#fbefa0',a,b,1.7);C(x,'#c9cdd0',84,28,7);P(x,'#f7a823','M40 72 Q50 104 60 72Z');P(x,'#fbd34a','M44 72 Q50 92 56 72Z');P(x,'#d9342b','M34 52 L22 74 L38 70ZM66 52 L78 74 L62 70Z');P(x,'#f4f4f0','M50 8 C68 24 68 52 62 74 H38 C32 52 32 24 50 8Z');P(x,'#d9342b','M50 8 C56 13 60 20 62.5 28 H37.5 C40 20 44 13 50 8Z');C(x,'#63686d',50,42,9);C(x,'#4a9bd9',50,42,6.5)}]];
+const setup=(src,n,raised)=>{aim=null;$('start').hidden=true;$('play').hidden=false;say('');make(toGrid(src,n),n,raised,src);home()};
+SAMPLES.forEach(([t,f])=>{const b=document.createElement('button');b.className='samp';b.append(cv(f,220),t);b.onclick=()=>{audio();setup(cv(f),48,true)};$('samples').append(b)});
+let img=null,cx=.5,cy=.5;const crop=$('crop'),cc=crop.getContext('2d');
+function area(){const s=Math.min(img.width,img.height)/+$('zoom').value,hx=s/2/img.width,hy=s/2/img.height;cx=clamp(cx,hx,1-hx);cy=clamp(cy,hy,1-hy);return[cx*img.width-s/2,cy*img.height-s/2,s]}
+function drawCrop(c=cc,z=640){const[x,y,s]=area();c.fillStyle=img.bg;c.fillRect(0,0,z,z);c.imageSmoothingQuality='high';c.drawImage(img,x,y,s,s,0,0,z,z)}
+async function take(file){
+  if(!file)return;if(!/^image\//.test(file.type)&&file.type){say('That file isn’t a picture. Try a JPG or PNG.');return}
+  const u=URL.createObjectURL(file),i=new Image();try{i.src=u;await i.decode()}catch{URL.revokeObjectURL(u);say('This browser can’t open that picture. Try a JPG or PNG.');return}
+  const iw=i.naturalWidth||512,ih=i.naturalHeight||512,k=Math.min(1,1600/Math.max(iw,ih)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(iw*k));c.height=Math.max(1,Math.round(ih*k));const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  // see-through logos get a white backdrop, or a dark one if the logo itself is light
+  const t=document.createElement('canvas');t.width=t.height=40;const tx=t.getContext('2d');tx.drawImage(c,0,0,40,40);const d=tx.getImageData(0,0,40,40).data;let a=0,l=0;for(let j=0;j<d.length;j+=4){a+=d[j+3];l+=d[j+3]*(d[j]+d[j+1]*2+d[j+2])/4}c.bg=a&&l/a>205&&a<1600*250?'#1b2f66':'#fff';
+  img=c;cx=.5;cy=c.height>c.width?.42:.5;$('zoom').value=1;say('');drawCrop();if(!$('frame').open)$('frame').showModal();
+}
+$('pick').onclick=()=>$('file').click();$('file').onchange=e=>{take(e.target.files[0]);e.target.value=''};
+$('zoom').oninput=()=>drawCrop();$('cancel').onclick=()=>$('frame').close();
+let dr=null;crop.onpointerdown=e=>{dr=[e.clientX,e.clientY];crop.setPointerCapture(e.pointerId)};crop.onpointermove=e=>{if(!dr)return;const s=area()[2]/crop.clientWidth;cx-=(e.clientX-dr[0])*s/img.width;cy-=(e.clientY-dr[1])*s/img.height;dr=[e.clientX,e.clientY];drawCrop()};crop.onpointerup=crop.onpointercancel=()=>dr=null;
+crop.onkeydown=e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!k)return;e.preventDefault();cx+=k[0]*.03;cy+=k[1]*.03;drawCrop()};
+$('build').onclick=()=>{audio();const c=document.createElement('canvas');c.width=c.height=512;drawCrop(c.getContext('2d'),512);$('frame').close();setup(c,+document.querySelector('[name=n]:checked').value,$('raised').checked)};
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(!$('out').open)take(e.dataTransfer.files[0])});addEventListener('paste',e=>{const f=[...e.clipboardData.files][0];if(f&&!$('out').open)take(f)});
+$('fresh').onclick=()=>{big('');say('');$('play').hidden=true;$('start').hidden=false;aim=null;home()};$('redo').onclick=()=>{audio();say('');rebuild()};
+
+// ---------- sharing
+const gridLink=()=>`${LINK}#${S.best||0}-${S.raised?1:0}-${pack(S.n===32?S.grid:toGrid(S.src,32))}`;
+const text=()=>[`I turned a picture into ${S.B.length.toLocaleString('en')} toy bricks.`,S.best?`Then I knocked it all down in ${S.best} ${S.best===1?'throw':'throws'}.`:'',`Brick yours (it stays on your device):\n${LINK}`].filter(Boolean).join('\n\n');
+let film=null,blob=null;
+const square=(px,az=.42,dist=28.5)=>{const k=new THREE.PerspectiveCamera(34,1,.5,160);k.position.set(Math.sin(az)*dist,W/2+3.2,Math.cos(az)*dist);k.lookAt(0,W/2-1.7,0);R.setPixelRatio(1);R.setSize(px,px,false);return k};
+function label(c,z){c.save();c.scale(z/1080,z/1080);c.fillStyle='#fff';c.font='400 74px "Bowlby One",Impact,sans-serif';c.fillText('Brick Me',56,1026);c.textAlign='right';c.font='600 38px Rubik,sans-serif';c.fillText(`${S.B.length.toLocaleString('en')} bricks${S.best?`, down in ${S.best}`:''}`,1024,1022);c.restore()}
+const fonts=()=>Promise.race([Promise.all([document.fonts.load('70px "Bowlby One"'),document.fonts.load('600 38px Rubik')]).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+$('share').onclick=async()=>{
+  if(mode==='build'){S.t=99;step(.001)}$('note').textContent='To add the picture to your post, save it first, then attach it.';$('film').textContent='Make a video';$('film').disabled=false;$('film').hidden=!(window.MediaRecorder&&el.captureStream);filmFile=null;$('post').href='https://www.linkedin.com/feed/?shareActive=true&text='+encodeURIComponent(text());$('out').showModal();await fonts();
+  const c=document.createElement('canvas');c.width=c.height=1080;const x=c.getContext('2d'),bv=ball.visible;ball.visible=ring.visible=false;for(const b of S.B)put(b,b.home,Z);flush();R.render(scene,square(1080));x.drawImage(el,0,0);for(const b of S.B)put(b,b.p,b.q);flush();ball.visible=bv;R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(innerWidth,innerHeight,false);draw();
+  label(x,1080);$('card').src=$('save').href=c.toDataURL('image/png');c.toBlob(b=>{blob=b;let ok=false;try{ok=!!b&&!!navigator.canShare?.({files:[new File([b],'brick-me.png',{type:'image/png'})]})}catch{}$('send').hidden=!ok});
+};
+const keep=(f)=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+$('send').onclick=async()=>{const f=filmFile||new File([blob],'brick-me.png',{type:'image/png'});try{await navigator.share({files:[f],text:text()})}catch(e){if(e.name!=='AbortError')$('note').textContent='Sharing failed. Save the picture and post it instead.'}};
+$('link').onclick=async()=>{const u=gridLink();try{await navigator.clipboard.writeText(u);$('note').textContent='Copied. The link itself holds a small 32 by 32 brick version of your picture, so anyone you send it to can see that.'}catch{$('note').textContent='Copying was blocked by this browser.'}};
+$('close').onclick=()=>$('out').close();
+// a six second clip: the wall builds itself while the camera swings round
+let filmFile=null;
+$('film').onclick=async()=>{
+  if(filmFile){keep(filmFile);return}
+  const type=['video/mp4;codecs=avc1.42E01F','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!type){$('note').textContent='This browser can’t record video. Save the picture instead.';return}
+  $('film').disabled=true;$('film').textContent='Recording';$('note').textContent='Recording takes about six seconds. Keep this page open.';const was=S.best;
+  const c=document.createElement('canvas');c.width=c.height=720;const x=c.getContext('2d'),keepS=[S.throws,S.won];film={t:0};rebuild();S.best=was;let err=false;
+  try{const rec=new MediaRecorder(c.captureStream(30),{mimeType:type,videoBitsPerSecond:6e6}),bits=[];rec.ondataavailable=e=>e.data.size&&bits.push(e.data);const done=new Promise((r,j)=>{rec.onstop=r;rec.onerror=j});
+    let prev=performance.now(),t=0;const one=()=>{step(Math.min(.05,(performance.now()-prev)/1000));t+=(performance.now()-prev)/1000;prev=performance.now();R.render(scene,square(720,-.75+Math.min(1,t/5.2)*1.25));x.drawImage(el,0,0);label(x,720)};one();rec.start(500);
+    while(t<6){await new Promise(r=>requestAnimationFrame(r));if(document.hidden)throw 0;one()}rec.stop();await done;const mp=type.includes('mp4');filmFile=new File(bits,`brick-me.${mp?'mp4':'webm'}`,{type:type.split(';')[0]})}catch{err=true}
+  film=null;S.t=99;if(mode==='build')step(.001);size();$('film').disabled=false;$('film').textContent=filmFile?'Save video':'Make a video';$('note').textContent=err?'The recording stopped. Keep this page open and try again.':'Your video is ready.';
+  if(filmFile){let ok=false;try{ok=!!navigator.canShare?.({files:[filmFile]})}catch{}if(ok){$('send').hidden=false;$('send').textContent='Share with video'}}
+};
+$('out').addEventListener('close',()=>{$('send').textContent='Share with picture';dirty=3});
+
+// ---------- start, or open somebody's 3D link
+function open(){const q=new RegExp(`^#(\\d{1,2})-([01])-([\\w-]{${LN}})$`).exec(location.hash);if(!q)return false;const g=unpack(q[3]);if(g.some(v=>v>=PAL.length))return false;const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');g.forEach((v,i)=>{x.fillStyle='#'+PAL[v];x.fillRect(i%32,i/32|0,1,1)});$('start').hidden=true;$('play').hidden=false;$('fresh').textContent='Brick my photo';make(g,32,q[2]==='1',c);S.dare=+q[1]||0;return true}
+if(!open())make(toGrid(cv(SAMPLES[0][1]),48),48,true,cv(SAMPLES[0][1]));addEventListener('hashchange',()=>{open()&&home()});
+size();requestAnimationFrame(loop);
+</script></body></html>
