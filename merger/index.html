@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Merger</title>
+<meta name="description" content="Drop companies in the tank. Matching ones merge. How big can you get before the market crashes?">
+<meta property="og:title" content="Merger: build a ridiculous conglomerate">
+<meta property="og:description" content="Drop companies in the tank. Matching ones merge. How big can you get before the market crashes?">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kimsoochul-sk.github.io/promotion-game/merger/">
+<meta property="og:image" content="https://kimsoochul-sk.github.io/promotion-game/merger/preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#2a1a3e;--hot:#d42a5b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#1fb8b3;color:var(--ink);font:700 16px/1.4 Nunito,system-ui,sans-serif}
+#game{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;display:block}
+#hud{position:fixed;inset:0 0 auto;margin:auto;max-width:560px;padding:10px 14px;display:flex;justify-content:space-between;align-items:start;gap:8px;pointer-events:none}
+h1,h2,#val{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:26px}#val{font-size:26px;text-align:right}
+#hud p{margin:2px 0 0;font-size:14px;font-weight:900}#worth{background:#fff;border-radius:12px;padding:7px 12px}#worth p{text-align:right}#nx{background:#fff;border-radius:12px;padding:4px 12px 6px;font-size:14px;font-weight:900;text-align:center}#nc{display:block;width:40px;height:40px}
+#cut{pointer-events:auto;white-space:nowrap;margin-top:6px;min-height:44px;padding:6px 14px;border:0;border-radius:12px;background:var(--ink);color:#fff;font:900 15px Nunito,sans-serif;cursor:pointer}
+#cut:disabled{opacity:.35;cursor:default}
+#say{position:fixed;left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom));margin:auto;width:fit-content;max-width:calc(100% - 24px);background:#fff;border-radius:12px;padding:8px 16px;text-align:center;font-weight:900;pointer-events:none}
+dialog{border:0;border-radius:20px;padding:18px;width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:#fff;color:var(--ink)}
+dialog::backdrop{background:#2a1a3e80}
+.cols{display:grid;gap:14px}
+#card{width:100%;max-width:min(330px,36dvh);aspect-ratio:1;margin:auto;display:block;border-radius:12px;background:#1fb8b3}
+h2{font-size:28px;color:var(--hot);overflow-wrap:anywhere}#why{margin:4px 0 10px}
+#msg{background:#e2f6f4;border-radius:12px;padding:12px 14px;margin:0 0 12px;white-space:pre-line;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{flex:1 1 130px;min-height:46px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font:900 16px Nunito,sans-serif;padding:8px 12px;cursor:pointer;text-decoration:none;text-align:center;display:flex;align-items:center;justify-content:center}
+.btn[hidden]{display:none}.btn.main{background:var(--hot);border-color:var(--hot);color:#fff}
+#note{font-size:14px;margin:12px 0 0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}#game:focus-visible{outline-offset:-5px}
+@media(min-width:640px){.cols{grid-template-columns:300px 1fr;align-items:center}#card{max-width:330px}}
+</style></head><body>
+<canvas id="game" tabindex="0" role="application" aria-label="Merger. Left and right arrows aim, space drops a company."></canvas>
+<div id="hud"><div><h1>Merger</h1><button id="cut">Layoffs (1)</button></div><div id="nx">Next<canvas id="nc" width="80" height="80"></canvas></div><div id="worth"><div id="val">$0</div><p id="sub"></p></div></div>
+<p id="say" role="status">Drop companies. Matching ones merge.</p>
+<dialog id="end" aria-labelledby="title"><div class="cols"><img id="card" alt=""><div>
+<h2 id="title"></h2><p id="why"></p><p id="msg"></p>
+<div class="row"><button class="btn main" id="again">Raise again</button><a class="btn main" id="post" target="_blank" rel="noopener">Post on LinkedIn</a><button class="btn" id="share" hidden>Share with picture</button><button class="btn" id="reword">Reword post</button><button class="btn" id="copy">Copy post</button><a class="btn" id="save" download="merger.png">Save picture</a></div>
+<p id="note" role="status"></p></div></div></dialog>
+<script>
+{
+// The public address of the game. Change this if you host it somewhere else.
+const LINK='https://kimsoochul-sk.github.io/promotion-game/merger/';
+const $=i=>document.getElementById(i),INK='#2a1a3e';
+// Tank interior: x from -HW to HW, y from 0 (rim) down to FLOOR. Above LIMIT for too long ends the game.
+const HW=170,FLOOR=440,LIMIT=34,HAND=-34;
+const T=[ // radius, colour, shade, tier, line the first time you reach it
+  [16,'#ffd84d','#d9a81c','Idea',''],
+  [22,'#ff9a5c','#d46c2c','Side project','It has a logo already.'],
+  [29,'#ff6f91','#cf4166','Startup','Disrupting something. Details to follow.'],
+  [37,'#b58cff','#8258d6','Scale-up','Twice the staff, same output.'],
+  [46,'#ffffff','#d3c8e6','Unicorn','Worth a billion. Has never made a dollar.'],
+  [56,'#6fb6ff','#3d82d4','Decacorn','Ten unicorns in a trench coat.'],
+  [67,'#ff5a4d','#c93328','Public company','Now answering to strangers.'],
+  [79,'#8ed14f','#5f9e27','Conglomerate','Nobody remembers what it does.'],
+  [92,'#f7a8e0','#cc71b2','Megacorp','It owns your gym and your bank.'],
+  [105,'#5b57d9','#3a369f','Monopoly','Competition is for other people.'],
+  [120,'#f2b632','#bd8412','Too big to fail','Congratulations. Taxpayers love you.']];
+const A=['Blor','Zun','Floop','Quib','Snorp','Nerb','Vex','Plon','Grub','Wob','Moop','Jib','Crum','Sploo','Yab','Drimb'],B=['ify','ly','ster','oodle','ora','io','zy','ium','ado','erino','sy','atron'];
+const SUF=['','','','','','',' Group',' Holdings',' Global',' Worldwide',' Universe'];
+const pick=a=>a[Math.random()*a.length|0],nameOf=b=>A[b.a]+B[b.b]+SUF[b.k];
+// One point is worth $10M, so a first unicorn lands near a billion.
+const money=(p,m=p*10)=>m<1?'$0':m<1000?`$${m}M`:m<1e6?`$${(m/1000).toFixed(m<1e4?2:1)}B`:`$${(m/1e6).toFixed(2)}T`;
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let S,best=store.get('merger-best',0),dare=0,puffs=[],aim=0,wording=0,last=0,canvas,timer=0,keys=0;
+const spawn=()=>({k:[0,0,0,1,1,1,2,2,3][Math.random()*9|0],a:Math.random()*A.length|0,b:Math.random()*B.length|0});
+const fresh=()=>({c:[],now:spawn(),next:spawn(),wait:0,score:0,deals:0,cuts:1,top:0,big:null,mode:'play',best0:best});
+const say=t=>$('say').textContent=t,R=b=>T[b.k][0]*b.g;
+const nc=$('nc').getContext('2d');
+function hud(){nc.clearRect(0,0,80,80);company(nc,S.next,40,44,Math.min(32,T[S.next.k][0]*1.05));$('val').textContent=money(S.score);$('sub').textContent=dare?`To beat: ${money(dare)}`:best?`Best: ${money(best)}`:'Valuation';$('cut').disabled=!S.cuts||S.mode!=='play';$('cut').textContent=S.cuts?'Layoffs (1)':'Layoffs (0)'}
+
+function drop(){
+  if(S.mode!=='play'||S.wait>0||$('end').open)return;const r=T[S.now.k][0],x=Math.max(-HW+r,Math.min(HW-r,aim));
+  S.c.push({...S.now,x:x+(Math.random()-.5)*.6,y:HAND,vx:0,vy:60,t:0,g:1,age:0,over:0});S.now=S.next;S.next=spawn();S.wait=.5;hud();
+}
+function merge(p,q){
+  const [hi,lo]=p.y>q.y?[p,q]:[q,p];S.deals++;puffs.push({x:(p.x+q.x)/2,y:(p.y+q.y)/2,r:R(p),t:0,c:T[p.k][1]});q.dead=p.dead=true;
+  const k=p.k+1;S.score+=k*(k+1)/2*(k>=T.length?5:1);
+  if(k>=T.length){say('Broken up by regulators. You keep the money.');hud();return}
+  const n={k,a:hi.a,b:lo.b,x:(p.x+q.x)/2,y:(p.y+q.y)/2,vx:(p.vx+q.vx)/2,vy:(p.vy+q.vy)/2,t:0,g:T[p.k][0]/T[k][0],age:.5,over:0};n.px=n.x;n.py=n.y;S.c.push(n);
+  if(!S.big||k>=S.big.k)S.big={k,a:n.a,b:n.b};
+  if(k>S.top){S.top=k;say(`${T[k][3]}! ${T[k][4]}`)}else if(k>1)say(`${nameOf(p)} + ${nameOf(q)} = ${nameOf(n)}`);
+  hud();
+}
+function physics(h){
+  const c=S.c;
+  for(const b of c){b.vy+=1300*h;b.px=b.x;b.py=b.y;b.x+=b.vx*h;b.y+=b.vy*h;b.g=Math.min(1,b.g+h*3.5)}
+  for(let i=0;i<c.length;i++)for(let j=i+1;j<c.length;j++){
+    const p=c[i],q=c[j];if(p.dead||q.dead)continue;const dx=q.x-p.x,dy=q.y-p.y,rr=R(p)+R(q),d2=dx*dx+dy*dy;if(d2>(rr+.6)**2)continue;
+    if(p.k===q.k){merge(p,q);continue}
+    const d=Math.sqrt(d2)||.01,o=rr-d;if(o<=0)continue;const mp=R(p)**2,mq=R(q)**2,m=mp+mq,nx=dx/d,ny=dy/d,f=Math.min(o*.8,1.5);
+    p.x-=nx*f*mq/m;p.y-=ny*f*mq/m;q.x+=nx*f*mp/m;q.y+=ny*f*mp/m;
+    const s=((q.x-q.px)-(p.x-p.px))*-ny+((q.y-q.py)-(p.y-p.py))*nx,u=s*.12;
+    p.x+=-ny*u*mq/m;p.y+=nx*u*mq/m;q.x-=-ny*u*mp/m;q.y-=nx*u*mp/m;
+  }
+  S.c=c.filter(b=>!b.dead);
+  for(const b of S.c){const r=R(b);
+    if(b.x<-HW+r)b.x=-HW+r;if(b.x>HW-r)b.x=HW-r;if(b.y>FLOOR-r){b.y=FLOOR-r;b.x-=(b.x-b.px)*.06}
+    b.vx=Math.max(-700,Math.min(700,(b.x-b.px)/h*.999));b.vy=Math.max(-500,Math.min(900,(b.y-b.py)/h*.999));
+    b.t=(b.t+b.vx*h/r*.8)*(1-h*2.2);b.t=Math.max(-.7,Math.min(.7,b.t))}
+}
+function step(dt){
+  puffs.forEach(p=>p.t+=dt/.4);puffs=puffs.filter(p=>p.t<1);if(S.mode!=='play')return;
+  S.wait=Math.max(0,S.wait-dt);aim=Math.max(-HW,Math.min(HW,aim+keys*260*dt));
+  for(let i=0;i<6;i++)physics(dt/6);
+  for(const b of S.c){b.age+=dt;b.over=b.age>1&&b.y-R(b)<LIMIT?b.over+dt:0;if(b.over>1.6)return crash()}
+}
+function crash(){
+  S.mode='over';if(!S.big)S.big={k:0,a:S.now.a,b:S.now.b};if(S.score>best){best=S.score;store.set('merger-best',best)}
+  store.set('merger-game',null);say('Market crash. The tank is full.');hud();clearTimeout(timer);timer=setTimeout(show,1400);
+}
+
+function face(c,b,r,mood){ // drawn round 0,0
+  const e=r*.17,x=r*.34,y=-r*.1;c.fillStyle='#fff';if(b.k===4)c.fillStyle='#e9e0f7';
+  for(const d of[-1,1]){c.fillStyle=b.k===4?'#efe6ff':'#fff';c.beginPath();c.arc(d*x,y,e*1.25,0,7);c.fill();c.fillStyle=INK;c.beginPath();c.arc(d*x+e*.15,y+(mood==='sad'?-e*.3:e*.2),e*.72,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(d*x+e*.4,y-e*.1,e*.22,0,7);c.fill()}
+  c.strokeStyle=INK;c.lineCap='round';c.lineWidth=Math.max(1.3,r*.06);c.beginPath();
+  if(mood==='sad')c.arc(0,r*.38,r*.14,Math.PI*1.1,Math.PI*1.9);else if(b.k>=8)c.arc(0,r*.1,r*.24,.25,Math.PI-.25);else c.arc(0,r*.12,r*.14,.2,Math.PI-.2);c.stroke();
+}
+function company(c,b,x,y,r,o={}){
+  const [,col,sh]=T[b.k],k=b.k;c.save();c.translate(x,y);c.rotate(b.t||0);
+  if(k===0){c.fillStyle='#8c93a8';c.fillRect(-r*.3,r*.8,r*.6,r*.32)}
+  if(k===4||k===5)for(const d of k===5?[-1,0,1]:[0]){c.save();c.rotate(d*.5);c.fillStyle='#ffc93c';c.beginPath();c.moveTo(-r*.13,-r*.9);c.lineTo(0,-r*1.32);c.lineTo(r*.13,-r*.9);c.fill();c.restore()}
+  c.fillStyle=sh;c.beginPath();c.arc(0,0,r,0,7);c.fill();c.save();c.clip();c.fillStyle=col;c.beginPath();c.arc(-r*.08,-r*.1,r*.96,0,7);c.fill();
+  if(k===2){c.fillStyle='#4b2a6b';c.fillRect(-r,-r,r*2,r*.5)} // hoodie-band
+  if(k===6||k===7){c.fillStyle='#fff';c.beginPath();c.moveTo(-r*.42,r*.98);c.lineTo(0,r*.46);c.lineTo(r*.42,r*.98);c.fill();c.fillStyle=INK;c.beginPath();c.moveTo(-r*.09,r*.52);c.lineTo(r*.09,r*.52);c.lineTo(r*.13,r);c.lineTo(-r*.13,r);c.fill()}
+  c.restore();c.fillStyle='#ffffff80';c.beginPath();c.ellipse(-r*.52,-r*.58,r*.2,r*.1,-.75,0,7);c.fill();
+  face(c,b,r,o.mood);
+  if(k===3){c.strokeStyle=INK;c.lineWidth=Math.max(1.4,r*.06);for(const d of[-1,1]){c.beginPath();c.arc(d*r*.34,-r*.1,r*.27,0,7);c.stroke()}c.beginPath();c.moveTo(-r*.07,-r*.1);c.lineTo(r*.07,-r*.1);c.stroke()}
+  if(k>=8){const y=-r*.72;c.fillStyle=INK;c.beginPath();c.roundRect(-r*.36,y-r*.42,r*.72,r*.5,r*.05);c.fill();c.beginPath();c.roundRect(-r*.56,y,r*1.12,r*.12,r*.05);c.fill();c.fillStyle=k===10?'#fff':'#d42a5b';c.fillRect(-r*.36,y-r*.1,r*.72,r*.1)}
+  if(k>=9){c.strokeStyle=k===10?INK:'#ffd84d';c.lineWidth=r*.045;c.beginPath();c.arc(r*.34,-r*.1,r*.28,0,7);c.stroke();c.beginPath();c.moveTo(r*.6,0);c.quadraticCurveTo(r*.72,r*.3,r*.6,r*.5);c.stroke()}
+  if(o.label&&r>=36){const n=A[b.a]+B[b.b],s=Math.min(17,r*.27,r*1.5/n.length*1.75);c.font=`900 ${s}px Nunito,sans-serif`;c.textAlign='center';const w=c.measureText(n).width+s*.8;c.fillStyle='#fff';c.beginPath();c.roundRect(-w/2,r*.42,w,s*1.35,s*.4);c.fill();c.fillStyle=INK;c.fillText(n,0,r*.42+s*1.02)}
+  c.restore();
+}
+function room(c,W,H,cx,fy,s){ // fy: screen y of the table top
+  c.fillStyle='#1fb8b3';c.fillRect(0,0,W,H);
+  const hz=fy-150*s;
+  for(let i=-3;i<=3;i++){const w=210*s,x=cx+i*232*s-w/2,y=hz-430*s,h=430*s;if(x>W||x+w<0)continue;
+    c.fillStyle='#168f8c';c.fillRect(x-7*s,y-7*s,w+14*s,h+14*s);c.fillStyle='#bff0ea';c.fillRect(x,y,w,h);c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+    c.fillStyle='#fff';for(const[a,b]of[[50,90],[150,190]]){const X=x+(a+i*17)*s,Y=y+(b+i*11)*s;c.beginPath();c.ellipse(X,Y,34*s,11*s,0,0,7);c.ellipse(X+6*s,Y-10*s,17*s,14*s,0,0,7);c.fill()}
+    for(let k=0;k<7;k++){const z=(70+Math.abs(Math.sin((i*7+k)*4.7))*190)*s;c.fillStyle=k%2?'#7fd4cf':'#5cc2be';c.fillRect(x+k*32*s-6*s,y+h-z,29*s,z);c.fillStyle='#d9f7f3';for(let j=0;j<4;j++)if((i+k+j)%3)c.fillRect(x+(k*32+2)*s,y+h-z+(12+j*20)*s,5*s,8*s)}
+    c.fillStyle='#ffffff40';c.beginPath();c.moveTo(x+40*s,y);c.lineTo(x+90*s,y);c.lineTo(x-20*s,y+h);c.lineTo(x-70*s,y+h);c.fill();c.restore()}
+  c.fillStyle='#138582';c.fillRect(0,hz+22*s,W,H);
+  for(let i=-6;i<=6;i++){const x=cx+i*135*s+(i<0?-1:1)*40*s;if(!i)continue;c.fillStyle='#3d2857';c.beginPath();c.roundRect(x-42*s,fy-112*s,84*s,150*s,20*s);c.fill();c.fillStyle='#56397a';c.beginPath();c.roundRect(x-34*s,fy-104*s,60*s,130*s,15*s);c.fill()}
+  c.fillStyle='#7d3f22';c.fillRect(0,fy+30*s,W,H);c.fillStyle='#b5643a';c.fillRect(0,fy-8*s,W,38*s);c.fillStyle='#d58653';c.fillRect(0,fy-8*s,W,6*s);
+}
+function hand(c,x,y,r){ // an investor's sleeve holding the next company from above
+  const t=y-r;c.fillStyle='#3d2857';c.fillRect(x-21,t-420,42,382);c.fillStyle='#56397a';c.fillRect(x-21,t-420,12,382);c.fillStyle='#fff';c.fillRect(x-18,t-40,36,11);c.fillStyle='#ffd84d';c.beginPath();c.arc(x+12,t-34,3,0,7);c.fill();
+  c.fillStyle='#c98258';c.beginPath();c.roundRect(x-15,t-30,30,22,9);c.fill();const open=S.wait>.28?9:0,w=Math.min(r*.8,20);
+  c.strokeStyle='#c98258';c.lineCap='round';c.lineWidth=9;for(const d of[-1,1]){c.beginPath();c.moveTo(x+d*9,t-16);c.quadraticCurveTo(x+d*(w+9+open),t-9,x+d*(w+open),t+7);c.stroke()}
+}
+const cv=$('game'),cx=cv.getContext('2d');let V={s:1,x:0,y:0};
+function layout(){const W=innerWidth,H=innerHeight,s=Math.min(W/372,H/726);V={s,x:W/2,y:H-(FLOOR+104)*s,W,H}}
+function draw(){
+  const c=cx,{s,W,H}=V,r=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
+  c.setTransform(r,0,0,r,0,0);room(c,W,H,V.x,V.y+(FLOOR+12)*s,s);c.translate(V.x,V.y);c.scale(s,s);
+  c.fillStyle='#ffffff4d';c.fillRect(-HW,0,HW*2,FLOOR);
+  const risk=S.c.some(b=>b.over>.25)||S.mode==='over';c.strokeStyle=risk?'#d42a5b':'#2a1a3e66';c.lineWidth=risk?4:2;c.setLineDash([8,7]);c.beginPath();c.moveTo(-HW,LIMIT);c.lineTo(HW,LIMIT);c.stroke();c.setLineDash([]);
+  if(S.mode==='play'){const q=S.now,rr=T[q.k][0],x=Math.max(-HW+rr,Math.min(HW-rr,aim));
+    if(S.wait<=0){c.strokeStyle='#ffffffb0';c.lineWidth=2;c.setLineDash([4,8]);c.beginPath();c.moveTo(x,HAND+rr);c.lineTo(x,FLOOR);c.stroke();c.setLineDash([])}
+    if(S.wait<=.2)company(c,q,x,HAND,rr);hand(c,x,HAND,rr)}
+  for(const b of S.c)company(c,b,b.x,b.y,R(b),{label:true,mood:S.mode==='over'||b.over>.25?'sad':''});
+  puffs.forEach(p=>{c.globalAlpha=1-p.t;c.strokeStyle=p.c;c.lineWidth=6*(1-p.t)+1;c.beginPath();c.arc(p.x,p.y,p.r*(1.2+p.t*(calm?0:1)),0,7);c.stroke();c.globalAlpha=1});
+  // glass and base
+  c.strokeStyle='#fff';c.lineWidth=8;c.lineJoin='round';c.beginPath();c.moveTo(-HW-4,-4);c.lineTo(-HW-4,FLOOR+4);c.lineTo(HW+4,FLOOR+4);c.lineTo(HW+4,-4);c.stroke();c.fillStyle='#ffffff59';c.fillRect(-HW+9,50,7,190);c.fillRect(-HW+9,250,7,26);
+  c.fillStyle=INK;c.beginPath();c.roundRect(-HW-12,FLOOR+6,HW*2+24,34,9);c.fill();
+  T.forEach((_,k)=>{const x=-HW+14+k*31.2;if(k<=Math.max(S.top,1))company(c,{k},x,FLOOR+24,k>7?9:10.5);else{c.fillStyle='#56427a';c.beginPath();c.arc(x,FLOOR+23,9,0,7);c.fill();c.fillStyle='#fff';c.font='900 13px Nunito,sans-serif';c.textAlign='center';c.fillText('?',x,FLOOR+27.5)}});
+}
+function frame(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(!document.hidden&&!$('end').open)step(dt);draw();requestAnimationFrame(frame)}
+
+const plural=()=>`${S.deals} merger${S.deals===1?'':'s'}`,kind=()=>S.big.k===10?'"too big to fail" company':T[S.big.k][3].toLowerCase();
+const url=()=>`${LINK}#beat-${S.score}`,full=()=>nameOf(S.big);
+const POSTS=[
+  ()=>`Big news. After ${plural()}, I'm proud to introduce ${full()}, now valued at ${money(S.score)}.\n\nWe do not know what it does either.`,
+  ()=>`Today ${full()} was forced to close its doors.\n\nPeak valuation: ${money(S.score)}\nMergers: ${S.deals}\nProducts: 0`,
+  ()=>`I did ${plural()} and ended up with one ${kind()} called ${full()}.\n\nEveryone said the name was a mistake.\n\nThey were right.\n\nAgree?`,
+  ()=>`Excited to share that I'm leaving ${full()} to pursue other opportunities. The company was worth ${money(S.score)}, then I dropped one more startup in it.`];
+const post=()=>`${POSTS[wording%POSTS.length]()}\n\n(It's a game called Merger. Can you beat ${money(S.score)}?)\n${url()}`;
+function words(){$('msg').textContent=post();$('post').href='https://www.linkedin.com/feed/?shareActive=true&text='+encodeURIComponent(post())}
+let file=null;
+async function show(){
+  if(S.mode!=='over')return;$('title').textContent=full();
+  $('why').textContent=[`${T[S.big.k][3]}, valued at ${money(S.score)} after ${plural()}.`,dare?(S.score>dare?`You beat ${money(dare)}. Send it back.`:`${money(dare)} still wins.`):S.score>S.best0&&S.best0?'A new personal best.':S.best0?`Your best is ${money(best)}.`:''].filter(Boolean).join(' ');
+  $('note').textContent='To add the picture to your post, save it first, then attach it.';words();if(!$('end').open)$('end').showModal();$('again').focus({preventScroll:true});$('end').scrollTop=0;
+  await Promise.race([Promise.all([document.fonts.load('80px "Dela Gothic One"'),document.fonts.load('900 40px Nunito')]).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+  if(S.mode!=='over')return;paint();$('card').src=$('save').href=canvas.toDataURL('image/png');$('card').alt=`Picture card: ${full()}, ${T[S.big.k][3]}, valued at ${money(S.score)}.`;
+  canvas.toBlob(b=>{file=b&&new File([b],'merger.png',{type:'image/png'});let ok=false;try{ok=!!file&&!!navigator.canShare?.({files:[file]})}catch{}$('share').hidden=!ok});
+}
+function paint(){
+  canvas=document.createElement('canvas');canvas.width=canvas.height=1080;const c=canvas.getContext('2d');room(c,1080,1080,540,770,1.9);
+  c.textAlign='center';const fit=(t,y,s,w,col)=>{do c.font=`${s}px "Dela Gothic One",Impact,sans-serif`;while(c.measureText(t).width>w&&(s-=3));c.fillStyle=col;c.fillText(t,540,y)};
+  c.fillStyle='#0b5f5d66';c.beginPath();c.ellipse(540,772,235,24,0,0,7);c.fill();company(c,{k:S.big.k,t:0},540,540,225);
+  c.fillStyle='#fff';c.beginPath();c.roundRect(60,48,960,150,28);c.fill();fit(full(),146,82,880,'#d42a5b');
+  c.fillStyle=INK;c.beginPath();c.roundRect(60,828,960,204,28);c.fill();fit(`Valued at ${money(S.score)}`,922,76,880,'#ffd84d');c.fillStyle='#fff';c.font='900 36px Nunito,sans-serif';c.fillText(`${T[S.big.k][3]} after ${plural()}. Can you beat it?`,540,988);
+}
+const point=e=>aim=(e.clientX-V.x)/V.s;let down=false;
+cv.addEventListener('pointermove',point);cv.addEventListener('pointerdown',e=>{if(e.button)return;down=true;point(e)});
+addEventListener('pointerup',e=>{if(down){down=false;point(e);drop()}});addEventListener('pointercancel',()=>down=false);
+document.addEventListener('keydown',e=>{if($('end').open||e.target.tagName==='BUTTON')return;if(e.key==='ArrowLeft')keys=-1;else if(e.key==='ArrowRight')keys=1;else if(e.key===' '||e.key==='Enter'){if(!e.repeat)drop()}else return;e.preventDefault()});
+document.addEventListener('keyup',e=>{if(/^Arrow(Left|Right)$/.test(e.key))keys=0});
+$('cut').onclick=()=>{if(!S.cuts||S.mode!=='play')return;const gone=S.c.filter(b=>b.k<2);if(!gone.length){say('Nobody small enough to let go.');return}
+  S.cuts=0;gone.forEach(b=>puffs.push({x:b.x,y:b.y,r:R(b),t:0,c:T[b.k][1]}));S.c=S.c.filter(b=>b.k>1);say(`${gone.length} small ${gone.length>1?'teams':'team'} let go by email.`);hud();cv.focus({preventScroll:true})};
+$('again').onclick=()=>$('end').close();
+$('end').addEventListener('close',()=>{S=fresh();puffs=[];file=null;$('share').hidden=true;$('card').removeAttribute('src');say('Fresh funding. Try not to merge everything.');hud();cv.focus({preventScroll:true})});
+$('reword').onclick=()=>{wording++;words()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(post());$('note').textContent='Copied. Paste it into a post or a team chat.'}catch{$('note').textContent='Your browser blocked that. Select the text above to copy it.'}};
+$('share').onclick=async()=>{try{await navigator.share({files:[file],text:post()})}catch(e){if(e.name!=='AbortError')$('note').textContent='Sharing failed. Save the picture and copy the post instead.'}};
+function route(){const m=/^#beat-(\d{1,7})$/.exec(location.hash);dare=m?+m[1]:0;if(S)hud()}
+addEventListener('hashchange',route);addEventListener('resize',layout);
+const keep=()=>{if(S.mode==='play'&&S.c.length)store.set('merger-game',S)};addEventListener('pagehide',keep);document.addEventListener('visibilitychange',keep);
+const o=store.get('merger-game',null);S=o&&o.mode==='play'&&Array.isArray(o.c)&&o.now&&o.next?o:fresh();
+route();layout();requestAnimationFrame(frame);
+}
+</script></body></html>
