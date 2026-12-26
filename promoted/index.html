@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Promoted</title>
+<meta name="claude:search" content="Promoted is a one-tap arcade game about climbing the corporate ladder. Players drop swinging office floors onto a wobbly tower, lose whatever overhangs, and earn sillier job titles as the sky turns from dawn to outer space. It ends with a parody promotion announcement and picture card to share on LinkedIn. A tower stacker, similar to Stack.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Passion+One:wght@700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1f2352;--red:#d92d3f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#ffc38c;color:var(--ink);font:500 17px/1.45 Outfit,system-ui,sans-serif}
+#game{position:fixed;inset:0;width:100%;height:100%;border:0;padding:0;background:none;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0 0 auto;padding:16px;pointer-events:none;text-align:center;transition:color .6s}
+#hud.high{color:#fff}#hud.over{display:none}
+h1,h2,#floor{font-family:"Passion One",Impact,sans-serif;font-weight:700;line-height:.95;margin:0}
+h1{font-size:clamp(52px,13vw,96px)}
+#floor{font-size:68px}#hud p{margin:4px 0 0;font-weight:700;font-size:18px}
+#hud.on h1,#hud:not(.on) #floor{display:none}
+#say{position:fixed;left:16px;right:16px;bottom:max(20px,env(safe-area-inset-bottom));margin:auto;width:fit-content;max-width:calc(100% - 32px);background:#fff;border-radius:14px;padding:11px 18px;text-align:center;font-weight:700;pointer-events:none}
+#say.pop{animation:pop .3s ease-out}@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.06)}}
+dialog{border:0;border-radius:20px;padding:18px;width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:#fff;color:var(--ink)}
+dialog::backdrop{background:#1f235259}
+.cols{display:grid;gap:16px}
+#card{width:100%;max-width:min(330px,34dvh);aspect-ratio:1;margin:auto;display:block;border-radius:12px;background:#ffc38c}
+h2{font-size:38px;color:var(--red)}
+#why{margin:4px 0 10px}
+#msg{background:#eef0ff;border-radius:12px;padding:12px 14px;margin:0 0 12px;white-space:pre-line;font-size:16px;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{flex:1 1 130px;min-height:46px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font:700 16px Outfit,sans-serif;padding:8px 14px;cursor:pointer;text-decoration:none;text-align:center;display:flex;align-items:center;justify-content:center}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff}
+#note{font-size:14px;margin:12px 0 0}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}#game:focus-visible{outline-offset:-5px}
+@media(min-width:640px){#card{max-width:330px}.cols{grid-template-columns:300px 1fr;align-items:center}}
+@media(prefers-reduced-motion:reduce){#say.pop{animation:none}}
+</style></head><body>
+<button id="game" aria-label="Drop the floor"><canvas id="cv"></canvas></button>
+<div id="hud"><h1>Promoted</h1><div id="floor">0</div><p id="job">Stack floors. Climb the ladder.</p></div>
+<p id="say" role="status">Tap, click or press space to drop the floor</p>
+<dialog id="end" aria-labelledby="title"><div class="cols"><img id="card" alt=""><div>
+<h2 id="title"></h2><p id="why"></p><p id="msg"></p>
+<div class="row"><button class="btn main" id="again">Reapply</button><a class="btn main" id="post" target="_blank" rel="noopener">Post on LinkedIn</a><button class="btn" id="reword">Reword post</button><button class="btn" id="copy">Copy post</button><button class="btn" id="copyimg">Copy picture</button></div>
+<p id="note" role="status"></p></div></div></dialog>
+<script>
+{
+// The public address of the game. Change this if you host it somewhere else.
+const LINK='https://claude.ai/artifact/Mci74yYAE6rVmEYCVxbhWW';
+const $=i=>document.getElementById(i),INK='#1f2352',FH=46,BASE=190,AMP=150;
+const JOBS=[[0,'Unpaid Intern'],[2,'Paid Intern'],[4,'Junior Associate'],[6,'Associate'],[8,'Senior Associate'],[10,'Team Lead'],[13,'Manager'],[16,'Manager of Managers'],[19,'Director'],[22,'VP of Synergy'],[26,'Senior VP of Alignment'],[30,'Chief Vibes Officer'],[35,'CEO'],[40,'Board Member'],[46,'Serial Founder'],[53,'Thought Leader'],[62,'Keynote Speaker'],[75,'Retired Visionary']];
+const PERFECT=['Exceeds expectations.','Strong quarter.','Flawless execution.','That one goes in the review.'];
+const CUT=['Budget cuts.','We lost the west wing.','Right-sizing.','Those desks were optional.','Doing more with less.'];
+const WHY=['The role was eliminated. So was the floor.','Leaving to spend more time with gravity.','Your position was impacted, mostly by the ground.','The company is going in a different direction. You went down.','You have been released back into the market.'];
+const PAL=[['#ff6b57','#cf4436'],['#fff1d6','#e0c79c'],['#2fb7a8','#1c8579'],['#ffc531','#d8980f'],['#7a8cf5','#5263c9'],['#ff9dbb','#d96f92']];
+const SKY=[[0,'#ff9f7a','#ffe2ac'],[6,'#b7a4ee','#ffd9d2'],[12,'#52bdfa','#d6f3ff'],[26,'#3a63d8','#ffb7c5'],[40,'#2b1b70','#e8639a'],[60,'#090a24','#34308a']];
+const job=n=>JOBS.findLast(j=>n>=j[0])[1],an=t=>(/^[AEIOU]/.test(t)?'an ':'a ')+t;
+const h=n=>{const x=Math.sin(n*127.1+11.7)*43758.5453;return x-Math.floor(x)};
+const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t).toString(16).padStart(2,'0')).join('');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+let S,bits=[],view={s:1,y:0},best=store.get('promoted-best',0),dare=0,wording=0,hop=1,from=null,land=0,last=0,canvas,endTimer=0;
+const top=()=>S.f[S.f.length-1];
+const fresh=()=>({f:[{x:0,w:BASE}],x:-AMP,d:1,w:BASE,run:0,streak:0,mode:'play',drop:0,why:0,best0:best});
+const say=t=>{const e=$('say');e.textContent=t;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')};
+const n=()=>S.f.length-1;
+function hud(){const k=n();$('hud').classList.toggle('on',k>0||S.mode!=='play');$('floor').textContent=k;$('job').textContent=k?job(k):dare?`Someone reached floor ${dare}. Outrank them.`:'Stack floors. Climb the ladder.';$('hud').classList.toggle('high',k>21);$('hud').classList.toggle('over',S.mode==='over')}
+
+function tap(){
+  if(S.mode!=='play'||S.drop||$('end').open)return;S.drop=.001;
+}
+function settle(){
+  const t=top(),dx=S.x-t.x,over=t.w-Math.abs(dx);S.drop=0;
+  if(over<=4){
+    S.mode='over';S.why=Math.random()*WHY.length|0;bits.push({x:S.x,w:S.w,y:S.f.length*FH,vx:Math.sign(dx)*50,vy:40,r:0,vr:Math.sign(dx)*1.6,c:S.f.length,me:true});
+    if(n()>best){best=n();store.set('promoted-best',best)}
+    say(WHY[S.why]);hud();clearTimeout(endTimer);endTimer=setTimeout(show,1900);return;
+  }
+  const was=job(n());let w=t.w,x=t.x,text='';
+  if(Math.abs(dx)<=5){
+    S.streak++;text='Perfect. '+PERFECT[S.f.length%PERFECT.length];
+    if(S.streak%3===0&&w<BASE){w=Math.min(BASE,w+20);text='Three perfect floors. Extra headcount approved.'}
+  }else{
+    S.streak=0;w=over;x=t.x+dx/2;const cw=Math.abs(dx),s=Math.sign(dx);
+    bits.push({x:x+s*(over/2+cw/2),w:cw,y:S.f.length*FH,vx:s*45,vy:30,r:0,vr:s*2.4,c:S.f.length});
+    if(cw>16)text=CUT[S.f.length%CUT.length];
+  }
+  S.f.push({x,w});land=1;const now=job(n());
+  if(now!==was)text=`Promoted to ${now}!`;
+  if(dare&&n()===dare+1)text='You now outrank the person who sent you this.';
+  if(text)say(text);
+  from=x;hop=0;S.w=w;S.d=n()%2?-1:1;S.x=-S.d*AMP;hud();
+}
+function step(dt){
+  if(S.mode==='play'){
+    if(S.drop){S.drop+=dt/.11;if(S.drop>=1)settle()}
+    else{S.x+=S.d*Math.min(430,145+n()*6)*dt;if(Math.abs(S.x)>AMP){S.x=Math.sign(S.x)*AMP;S.d=-Math.sign(S.x)}}
+  }
+  hop=Math.min(1,hop+dt/.28);land=Math.max(0,land-dt/.35);
+  bits.forEach(b=>{b.vy-=900*dt;b.y+=b.vy*dt;b.x+=b.vx*dt;b.r+=b.vr*dt});bits=bits.filter(b=>b.y>-900);
+}
+
+function floor(c,x,y,w,i){ // x is the centre, y the bottom edge, up is negative
+  const [a,b]=PAL[i%PAL.length],l=x-w/2,sh=Math.min(12,w*.2);
+  c.fillStyle=a;c.fillRect(l,y-FH,w,FH);c.fillStyle=b;c.fillRect(l+w-sh,y-FH,sh,FH);
+  c.fillStyle='#fff';c.fillRect(l-2,y-FH,w+4,5);c.fillStyle='#1f235233';c.fillRect(l,y-FH+5,w,3);
+  const k=Math.floor((w-16)/28),g=(w-k*28)/2;
+  for(let j=0;j<k;j++){const X=l+g+j*28+4,Y=y-33,r=h(i*31+j);
+    c.fillStyle=r<.2?'#33407f':r<.6?'#ffe9a3':'#bfeaff';c.fillRect(X,Y,20,24);
+    if(r>.42){c.save();c.beginPath();c.rect(X,Y,20,24);c.clip();const up=i>=S.f.length-1&&!calm?land*4:0;
+      c.fillStyle=['#5b3a29','#1f2352','#d92d3f','#c98a2b'][r*40%4|0];c.beginPath();c.arc(X+10,Y+12-up,7,Math.PI,0);c.fill();
+      c.fillStyle=['#ffd0a8','#a86b45','#f0b184','#75462d'][r*90%4|0];c.beginPath();c.arc(X+10,Y+13.5-up,6,0,7);c.fill();
+      c.fillStyle=INK;c.fillRect(X+7,Y+12-up,2,2.6);c.fillRect(X+11.5,Y+12-up,2,2.6);
+      c.fillStyle=['#fff','#ff6b57','#2fb7a8'][r*70%3|0];c.beginPath();c.ellipse(X+10,Y+26-up,9,6.5,0,0,7);c.fill();c.restore()}
+    c.fillStyle='#ffffff66';c.beginPath();c.moveTo(X,Y);c.lineTo(X+7,Y);c.lineTo(X,Y+10);c.fill();
+  }
+}
+function person(c,x,y,sad){
+  c.save();c.translate(x,y);c.lineCap='round';
+  c.strokeStyle=INK;c.lineWidth=5;c.beginPath();c.moveTo(-4,-12);c.lineTo(-5,-1);c.moveTo(4,-12);c.lineTo(5,-1);c.stroke();
+  c.fillStyle='#2f49c9';c.beginPath();c.roundRect(-10,-33,20,23,6);c.fill();c.fillStyle='#fff';c.beginPath();c.moveTo(-5,-33);c.lineTo(5,-33);c.lineTo(0,-22);c.fill();
+  c.fillStyle='#d92d3f';c.beginPath();c.moveTo(0,-32);c.lineTo(3,-19);c.lineTo(0,-15);c.lineTo(-3,-19);c.fill();
+  c.strokeStyle='#2f49c9';c.lineWidth=5;c.beginPath();if(sad){c.moveTo(-9,-29);c.lineTo(-17,-42);c.moveTo(9,-29);c.lineTo(17,-42)}else{c.moveTo(-9,-28);c.lineTo(-14,-17);c.moveTo(9,-28);c.lineTo(15,-17)}c.stroke();
+  if(!sad){c.fillStyle='#8a4b24';c.beginPath();c.roundRect(8,-16,17,12,2);c.fill();c.fillStyle='#ffc531';c.fillRect(15,-12,3,3)}
+  c.fillStyle='#f0b184';c.beginPath();c.arc(0,-43,10,0,7);c.fill();c.fillStyle='#5b3a29';c.beginPath();c.arc(0,-45,10.5,Math.PI,.1);c.fill();
+  c.fillStyle=INK;c.beginPath();c.arc(-3.5,-42,1.7,0,7);c.arc(3.5,-42,1.7,0,7);c.fill();c.strokeStyle=INK;c.lineWidth=1.6;c.beginPath();sad?c.arc(0,-36.5,1.8,0,7):c.arc(0,-40,4,.4,2.7);c.stroke();c.restore();
+}
+function cloud(c,x,y,s,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,46*s,13*s,0,0,7);c.ellipse(x-14*s,y-10*s,20*s,17*s,0,0,7);c.ellipse(x+13*s,y-7*s,17*s,13*s,0,0,7);c.fill()}
+function scene(c,W,H,v,cx,live){
+  const alt=Math.max(0,(v.y+H*.45/v.s)/FH-4);let i=SKY.findIndex(k=>k[0]>alt);if(i<0)i=SKY.length-1;i=Math.max(1,i);
+  const A=SKY[i-1],B=SKY[i],q=Math.min(1,(alt-A[0])/(B[0]-A[0])),g=c.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,mix(A[1],B[1],q));g.addColorStop(1,mix(A[2],B[2],q));c.fillStyle=g;c.fillRect(0,0,W,H);
+  if(alt>28){c.fillStyle='#fff';c.globalAlpha=Math.min(1,(alt-28)/14);for(let k=0;k<70;k++)c.fillRect(h(k)*W,h(k+99)*H,1+h(k+5)*2.5,1+h(k+5)*2.5);c.globalAlpha=1}
+  const D=Math.min(W,H)*.13,sy=H*.3+Math.min(alt,30)*H*.006;c.fillStyle=alt>32?'#f4efff':'#fff3c9';c.beginPath();c.arc(W*.8,sy,D,0,7);c.fill();
+  if(alt>32){c.fillStyle='#d5cbee';for(const[a,b,r]of[[-.3,-.2,.2],[.3,.25,.26],[.1,-.5,.13]]){c.beginPath();c.arc(W*.8+a*D,sy+b*D,r*D,0,7);c.fill()}}
+  // two skylines, then everything that moves with the tower
+  [[.25,'#f2a48b','#8cc8ea',130],[.5,'#c96f7d','#5a9fd0',85]].forEach(([p,a,b,hh],L)=>{const base=H+v.y*v.s*p-(L?34:52)*v.s,bw=(L?58:44)*v.s;if(base-hh*2*v.s>H)return;c.fillStyle=mix(a,b,Math.min(1,alt/12));
+    for(let k=0;k*bw<W+bw;k++){const z=(hh*(.45+h(k+L*50)))*v.s;c.fillRect(k*bw,base-z,bw*.88,H*3);if(h(k+7)>.6)c.fillRect(k*bw+bw*.38,base-z-16*v.s,3*v.s,17*v.s)}});
+  c.save();c.translate(cx,H+v.y*v.s);c.scale(v.s,v.s);
+  const hw=Math.max(cx,W-cx)/v.s+20;
+  for(let k=0;k<26;k++){const y=-(420+k*150);if(y<-FH*46)break;cloud(c,(h(k+3)*2-1)*Math.max(210,hw),y,.8+h(k)*.8,k<12?'#ffffffcc':'#ffd6e4aa')}
+  c.fillStyle='#35406f';c.fillRect(-hw,-60,hw*2,900);c.fillStyle='#e9d9c0';c.fillRect(-hw,-60,hw*2,14);c.fillStyle='#ffe9a3';for(let x=-Math.ceil(hw/60)*60;x<hw;x+=60)c.fillRect(x,-24,32,4);
+  for(const x of[-hw*.93,-hw*.72,hw*.7,hw*.92].filter(x=>Math.abs(x)>125)){c.fillStyle='#6d4329';c.fillRect(x-3,-86,6,30);c.fillStyle='#1c8579';c.beginPath();c.arc(x,-100,21,0,7);c.fill();c.fillStyle='#2fb7a8';c.beginPath();c.arc(x-5,-105,15,0,7);c.fill()}
+  // floor 0 stands on the pavement
+  c.translate(0,-58);
+  S.f.forEach((f,k)=>{const y=-k*FH;if(live&&(y-FH)*v.s+H+v.y*v.s-58*v.s>H+99)return;floor(c,f.x,y,f.w,k);
+    if(!k){c.fillStyle=INK;c.fillRect(-17,-31,34,31);c.fillStyle='#bfeaff';c.fillRect(-14,-28,13,28);c.fillRect(1,-28,13,28);c.fillStyle='#d92d3f';c.fillRect(-24,-37,48,8)}});
+  if(live){
+    const line=(k,t,col)=>{const y=-(k+1)*FH;c.strokeStyle=col;c.lineWidth=3;c.setLineDash([9,7]);c.beginPath();c.moveTo(-hw,y);c.lineTo(hw,y);c.stroke();c.setLineDash([]);c.font='700 14px Outfit,sans-serif';const w=c.measureText(t).width+16,l=Math.max(-hw+26,-172);c.fillStyle=col;c.beginPath();c.roundRect(l,y-27,w,23,6);c.fill();c.fillStyle='#fff';c.textAlign='left';c.fillText(t,l+8,y-11)};
+    if(dare&&n()<=dare)line(dare,`To beat: ${dare}`,'#d92d3f');else if(!dare&&S.best0>2&&n()<=S.best0)line(S.best0,`Your best: ${S.best0}`,INK);
+  }
+  if(S.mode==='play'&&live){
+    const y=-S.f.length*FH-24*(1-S.drop),ty=y-FH;
+    if(!S.drop){c.strokeStyle=INK;c.lineWidth=2.5;c.beginPath();c.moveTo(S.x,ty-900);c.lineTo(S.x,ty-74);c.moveTo(S.x-S.w/2+5,ty);c.lineTo(S.x,ty-74);c.lineTo(S.x+S.w/2-5,ty);c.stroke();c.fillStyle='#ffc531';c.fillRect(S.x-9,ty-84,18,14)}
+    floor(c,S.x,y,S.w,S.f.length);
+    const e=from===null?1:hop,X=e<1?from*(1-e)+S.x*e:S.x,Y=e<1?-S.f.length*FH*(1-e)+ty*e-Math.sin(e*Math.PI)*45:ty;person(c,X,Y,false);
+  }else if(!live)person(c,top().x,-S.f.length*FH,false);
+  if(live)bits.forEach(b=>{c.save();c.translate(b.x,-b.y-FH/2);c.rotate(b.r);floor(c,0,FH/2,b.w,b.c);if(b.me)person(c,0,-FH/2,true);c.restore()});
+  c.restore();
+}
+const cv=$('cv'),cx=cv.getContext('2d');
+function frame(t){
+  const dt=Math.min(.034,(t-last)/1000||0);last=t;const r=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;
+  if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
+  if(!document.hidden)step(dt);
+  const over=S.mode==='over',tall=S.f.length*FH+150,s=over?Math.min(W/420,H/(tall+190)):Math.min(W/360,H/560),y=over?0:Math.max(0,S.f.length*FH+58-H*.42/s),e=calm?1:1-Math.exp(-dt*(over?3:7));
+  view.s+=(s-view.s)*e;view.y+=(y-view.y)*e;
+  cx.setTransform(r,0,0,r,0,0);scene(cx,W,H,view,W/2,true);requestAnimationFrame(frame);
+}
+
+const url=()=>LINK&&`${LINK}#beat-${n()}`;
+const POSTS=[
+  j=>`I'm thrilled to announce that I've been promoted to ${j}.\n\nIt took ${n()} floors, no planning and a crane.`,
+  j=>`Some personal news. As of today I am ${an(j)}.\n\nPeople ask how I did it. I tapped a screen ${n()+1} times. The last one ended my career.`,
+  j=>`They told me I'd never be ${an(j)}.\n\nThen I stacked ${n()} floors.\n\nThen I fell off.\n\nHere's what it taught me about leadership: nothing.`,
+  j=>`Humbled and honored to step into the role of ${j}, and to step straight off the side of it at floor ${n()}.`];
+const text=()=>`${POSTS[wording%POSTS.length](job(n()))}\n\n(It's a game called Promoted. Think you can outrank me?)${url()?'\n'+url():''}`;
+function words(){$('msg').textContent=text();$('post').href='https://www.linkedin.com/feed/?shareActive=true&text='+encodeURIComponent(text())}
+async function show(){
+  if(S.mode!=='over')return;const k=n();$('title').textContent=job(k);
+  $('why').textContent=[`Floor ${k}.`,WHY[S.why],dare?(k>dare?`You beat floor ${dare}. Send it back.`:`Floor ${dare} still outranks you.`):k>S.best0&&S.best0?'A new personal best.':best?`Your best is floor ${best}.`:''].filter(Boolean).join(' ');
+  $('note').textContent='To add the picture to your post, copy it, or press and hold to save it.';words();if(!$('end').open)$('end').showModal();$('again').focus({preventScroll:true});$('end').scrollTop=0;
+  await Promise.race([Promise.all([document.fonts.load('700 80px "Passion One"'),document.fonts.load('700 40px Outfit')]).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+  if(S.mode!=='over')return;paint();$('card').src=canvas.toDataURL('image/png');$('card').alt=`Picture card: promoted to ${job(k)}, floor ${k}, beside the tower you built.`;
+}
+function paint(){
+  canvas=document.createElement('canvas');canvas.width=canvas.height=1080;const c=canvas.getContext('2d'),k=n();
+  scene(c,1080,1080,{s:Math.min(1.9,960/(S.f.length*FH+130)),y:0},810,false);
+  const F=s=>`700 ${s}px "Passion One",Impact,sans-serif`,lines=[];let size=112;
+  for(;;size-=6){c.font=F(size);lines.length=0;let l='';for(const w of job(k).split(' ')){if(l&&c.measureText(l+' '+w).width>450){lines.push(l);l=w}else l=l?l+' '+w:w}lines.push(l);if(lines.length<4&&lines.every(l=>c.measureText(l).width<=450))break}
+  const bh=300+lines.length*size*.9,y=(1080-bh)/2;
+  c.fillStyle='#1f235240';c.beginPath();c.roundRect(50,y+14,530,bh,24);c.fill();c.fillStyle='#fff';c.beginPath();c.roundRect(50,y,530,bh,24);c.fill();
+  c.textAlign='left';c.fillStyle=INK;c.font='700 36px Outfit,sans-serif';c.fillText("I've been promoted to",88,y+76);
+  c.fillStyle='#d92d3f';c.font=F(size);lines.forEach((l,i)=>c.fillText(l,88,y+100+(i+.78)*size*.9));
+  const b=y+bh;c.fillStyle=INK;c.font=F(66);c.fillText('Floor '+k,88,b-106);c.font='700 30px Outfit,sans-serif';c.fillText('Outrank me in Promoted',88,b-48);
+}
+$('game').addEventListener('pointerdown',e=>{if(!e.button)tap()});
+document.addEventListener('keydown',e=>{if($('end').open||e.repeat)return;if(e.key===' '||e.key==='Enter'){e.preventDefault();tap()}});
+$('again').onclick=()=>$('end').close();
+$('end').addEventListener('close',()=>{S=fresh();bits=[];from=null;hop=1;$('card').removeAttribute('src');say('Welcome back to the ground floor.');hud();$('game').focus({preventScroll:true})});
+$('reword').onclick=()=>{wording++;words()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(text());$('note').textContent='Copied. Paste it into a post or a team chat.'}catch{$('note').textContent='Your browser blocked that. Select the text above to copy it.'}};
+$('copyimg').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>canvas.toBlob(r))})]);$('note').textContent='Picture copied. Paste it into your post.'}catch{$('note').textContent='Your browser blocked that. Press and hold the picture, or right-click it, to save it.'}};
+function route(){const m=/^#beat-(\d{1,3})$/.exec(location.hash);dare=m?+m[1]:0;if(S)hud()}
+addEventListener('hashchange',route);
+function boot(d){
+  const o=d?.S;S=o&&Array.isArray(o.f)&&o.f.length?o:fresh();route();hud();view={s:Math.min(innerWidth/360,innerHeight/560),y:0};
+  if(S.mode==='over')endTimer=setTimeout(show,300);requestAnimationFrame(frame);
+}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Back to Back</title>
+<meta name="claude:search" content="Back to Back is a daily puzzle game about calendars. Players drag chunky, sleepy-eyed meeting blocks into a Monday to Friday planner until every slot is full, against the clock, then share a time and a result card on LinkedIn or challenge a colleague to beat it. A block-packing puzzle in the spirit of Wordle and calendar Tetris, on a bright yellow ground.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffcf33,#2b1840);--ink:light-dark(#241733,#fff3d1);--board:light-dark(#fffaf0,#452c60);--slot:light-dark(#f1e6d2,#573b75);--lock:light-dark(#d9cbb4,#38224f);--bind:light-dark(#e8432e,#e8432e);--btn:light-dark(#241733,#ffcf33);--btnink:light-dark(#fff,#241733)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1060px;margin:auto;padding:14px 16px 32px}
+h1,h2,.time{font-family:"Bagel Fat One",Figtree,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,50px)}
+header{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:10px}
+header p{margin:2px 0 0}
+.time{font-size:clamp(32px,6vw,50px);font-variant-numeric:tabular-nums}
+#dare{background:var(--bind);color:#fff;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-weight:700}
+#dare[hidden]{display:none}
+.play{display:grid;gap:14px}
+.cal{background:var(--board);border-radius:18px;box-shadow:0 7px 0 light-dark(#dba70f,#1a0d29);overflow:hidden;align-self:start}
+.bind{background:var(--bind);color:#fff;display:grid;grid-template-columns:repeat(5,1fr);padding:17px 10px 7px 42px;text-align:center;font-weight:700;position:relative}
+.bind::before{content:"";position:absolute;inset:5px 16px auto;height:7px;background:radial-gradient(circle,#8f1e10 3px,transparent 3.6px) 0 0/22px 7px}
+.body{display:grid;grid-template-columns:32px 1fr;padding:8px 10px 12px 10px}
+#hours{font-size:13px;opacity:.75}
+#grid{position:relative;touch-action:manipulation}
+.slot{position:absolute;padding:2px}
+.slot i{display:grid;place-items:center;height:100%;border-radius:10px;background:var(--slot);font:700 13px Figtree,sans-serif}
+.slot.lock i{background:repeating-linear-gradient(45deg,var(--lock) 0 7px,var(--slot) 7px 11px)}
+.slot.lock span{background:var(--board);padding:1px 5px;border-radius:6px}
+.slot.ok i{background:var(--ink)}.slot.bad i{background:var(--bind)}
+button,.btn{font:700 16px Figtree,sans-serif;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.pc{border:0;background:none;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pc svg{display:block;overflow:visible}
+#grid .pc{position:absolute;pointer-events:none;border-radius:12px}
+#grid .pc g{pointer-events:auto;cursor:grab}
+.lift{opacity:.25}
+#float{position:fixed;left:0;top:0;pointer-events:none;z-index:9;filter:none}
+#tray{display:flex;flex-wrap:wrap;gap:12px 14px;justify-content:center;align-items:end;align-content:start;min-height:96px}
+#tray .pc{padding:6px;border-radius:14px;cursor:grab;font-size:14px;display:grid;justify-items:center;gap:6px;min-width:62px;min-height:44px}
+#tray .pc[aria-pressed=true]{background:var(--board);box-shadow:0 0 0 3px var(--ink)}
+#say{min-height:3em;margin:0 0 10px;font-weight:700;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:44px;border:2px solid var(--ink);background:none;border-radius:999px;padding:9px 18px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.main{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.btn[hidden]{display:none}
+.side .row{margin-top:16px;justify-content:center}
+.how{font-size:15px;margin:14px 0 0}
+@media(min-width:680px){.play{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:26px}.side .row{justify-content:start}#tray{justify-content:start}}
+dialog{border:0;border-radius:22px;padding:18px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--board);color:var(--ink)}
+dialog::backdrop{background:#241733b3}
+dialog img{width:100%;max-width:340px;aspect-ratio:1;display:block;margin:0 auto 12px;border-radius:14px}
+dialog p{margin:0 0 12px}dialog .btn{flex:1 1 170px}
+.won .pc{animation:hop .5s calc(var(--i)*60ms) ease-out}
+@keyframes hop{40%{transform:translateY(-14px)}}
+@media(prefers-reduced-motion:reduce){.won .pc{animation:none}}
+</style></head><body><main>
+<header><div><h1>Back to Back</h1><p id="sub">Fit every meeting into the week.</p></div><div class="time" id="time" role="timer" aria-label="Time taken">0:00</div></header>
+<p id="dare" hidden></p>
+<div class="play">
+<section class="cal" aria-label="Your week"><div class="bind"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span></div>
+<div class="body"><div id="hours" aria-hidden="true"></div><div id="grid"></div></div></section>
+<section class="side" aria-label="Meetings to place"><p id="say" role="status"></p><div id="tray"></div>
+<div class="row"><button class="btn main" id="result" hidden>See result</button><button class="btn" id="hint">Hint (+20 sec)</button><button class="btn" id="clear">Clear week</button><button class="btn" id="extra">Extra week</button><button class="btn" id="today" hidden>Today’s week</button></div>
+<p class="how">Drag a meeting onto the calendar, or tap it and then tap a slot. Tap a placed meeting to take it back. Meetings can’t be rotated, and striped slots are taken. A new week arrives daily.</p></section>
+</div></main>
+<dialog id="done" aria-labelledby="rank"><img id="card" alt=""><h2 id="rank"></h2><p id="stats"></p>
+<div class="row"><a class="btn main" id="post" target="_blank" rel="noopener">Post on LinkedIn</a><button class="btn" id="copy">Copy result</button><button class="btn" id="copyimg">Copy image</button><button class="btn" id="again">Play an extra week</button><button class="btn" id="close">Back to calendar</button></div>
+<p id="note" role="status" style="margin:12px 0 0;font-size:14px">To add the picture to your post, copy it or press and hold to save it.</p></dialog>
+<script>
+{
+// The public address of the game. Change this if you host it somewhere else.
+const LINK='https://claude.ai/artifact/6acnWZdjKKzi38jnHfSJ4M';
+const $=i=>document.getElementById(i),DAYS=['Mon','Tue','Wed','Thu','Fri'],W=5,INK='#241733';
+const COL=[['#ff6f5b','#c9402e'],['#5bb8ff','#2583c9'],['#4fd1a0','#1f9a6d'],['#b397ff','#7d5bd6'],['#ff96cb','#d45c99'],['#ff9f45','#cc6c14'],['#b9da4d','#83a31e'],['#45cbd6','#17919b'],['#dcb088','#a97b51'],['#f08be8','#b551ad']];
+const MEET=[['Quick sync','It will not be quick.'],['All hands','Cameras on. Hands optional.'],['Pre-sync','The meeting that prepares you for the meeting.'],['Skip-level','Everything is great. Nobody should worry.'],['Town hall','Questions were collected in advance. Yours was not.'],['Deep dive','Slide 4 of 62.'],['Touch base','No base will be touched.'],['Alignment','You are now aligned on needing another one.'],['Kickoff','For the project that launched last month.'],['Retro','What went well: the retro ended.'],['Brainstorm','No bad ideas. Several were tested.'],['Circle back','You have come full circle.'],['Standup','Everyone is sitting. It has been 40 minutes.'],['Vendor demo','They would love to share their screen.'],['Budget chat','There is no budget. Good chat.'],['Roadmap','All roads lead to next quarter.'],['Coffee chat','No coffee was provided.'],['Follow-up','Following up on the follow-up.'],['Offsite prep','The offsite is a call.'],['Post-mortem','Cause of death: too many meetings.']];
+const LOCK=['Lunch','Focus','Dentist','Gym','Nap'];
+const now=new Date(),TODAY=Math.max(1,Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2026,11,26))/864e5)+1);
+const rng=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuffle=(a,r)=>{for(let i=a.length;i>1;){const j=r()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+// Cut the open slots into connected pieces of 3 to 5, or return null if the cut goes wrong.
+function cut(R,r){
+  const N=W*R,own=Array(N).fill(-1),locks=shuffle([...Array(N).keys()],r).slice(0,N%4?3:4);
+  locks.forEach(c=>own[c]=99);
+  const near=c=>[c%W&&c-1,c%W<W-1&&c+1,c>=W&&c-W,c+W<N&&c+W].filter(n=>n!==false&&(n||c===1||c===W)&&own[n]<0);
+  const ps=[];
+  for(;;){
+    const open=[...own.keys()].filter(c=>own[c]<0);if(!open.length)break;
+    let s=open[0],best=9;for(const c of open){const n=near(c).length;if(n<best){best=n;s=c}}
+    const cells=[s],want=3+(r()*2.99|0);own[s]=ps.length;
+    while(cells.length<want){
+      const opt=[...new Set(cells.flatMap(near))].filter(n=>{const a=[...cells,n],x=a.map(c=>c%W),y=a.map(c=>c/W|0);return Math.max(...x)-Math.min(...x)<3&&Math.max(...y)-Math.min(...y)<4});
+      if(!opt.length)break;const n=opt[r()*opt.length|0];own[n]=ps.length;cells.push(n);
+    }
+    if(cells.length<3)return null;ps.push(cells.sort((a,b)=>a-b));
+  }
+  return{locks,ps};
+}
+function count(R,locks,shapes,max){
+  const full=Array(W*R).fill(false),used=shapes.map(()=>false);locks.forEach(c=>full[c]=true);let n=0,work=0;
+  (function go(){
+    if(n>=max||++work>60000)return;const e=full.indexOf(false);if(e<0){n++;return}
+    shapes.forEach((s,i)=>{if(used[i])return;const x=e%W-s[0][0],y=(e/W|0);
+      const at=s.map(([a,b])=>a+x<0||a+x>=W||b+y>=R?-1:(b+y)*W+a+x);
+      if(at.some(c=>c<0||full[c]))return;
+      used[i]=true;at.forEach(c=>full[c]=true);go();used[i]=false;at.forEach(c=>full[c]=false)});
+  })();return n;
+}
+function make(id){
+  const r=rng(id*7919+17),R=id<1000?[6,6,6,7,7,8,6][(id+5)%7]:7;let best,score=1e9,tries=0;
+  while(tries<14||!best){const c=cut(R,r);if(!c)continue;tries++;
+    const ps=c.ps.map(cs=>{const x=Math.min(...cs.map(k=>k%W)),y=Math.min(...cs.map(k=>k/W|0));return{home:[x,y],s:cs.map(k=>[k%W-x,(k/W|0)-y])}});
+    const n=count(R,c.locks,ps.map(p=>p.s),40);if(n<score){score=n;best={R,locks:c.locks,ps}}}
+  const names=shuffle([...MEET],r),cols=shuffle([...COL],r);shuffle(best.ps,r);
+  best.ps.forEach((p,i)=>Object.assign(p,{i,name:names[i][0],quip:names[i][1],col:cols[i%cols.length],w:1+Math.max(...p.s.map(c=>c[0])),h:1+Math.max(...p.s.map(c=>c[1]))}));
+  best.lockNames=shuffle([...LOCK],r);return best;
+}
+
+const eyes=(x,y,z,mood,ink=INK)=>[-1,1].map(d=>{const cx=x+d*z*1.15;return mood==='happy'?`<path d="M${cx-z*.8} ${y+z*.3}Q${cx} ${y-z} ${cx+z*.8} ${y+z*.3}" fill="none" stroke="${ink}" stroke-width="${z*.42}" stroke-linecap="round"/>`:`<circle cx="${cx}" cy="${y}" r="${z}" fill="#fff"/><circle cx="${cx+z*.15}" cy="${y+z*.25}" r="${z*.5}" fill="${ink}"/>${mood==='sleepy'?`<path d="M${cx-z*1.05} ${y}A${z*1.05} ${z*1.05} 0 0 1 ${cx+z*1.05} ${y}Z" fill="var(--lid)"/>`:''}`}).join('');
+function draw(p,cw,ch,mood,label){
+  const g=Math.max(1.5,cw*.035),rx=Math.min(cw,ch)*.24,has=(x,y)=>p.s.some(c=>c[0]===x&&c[1]===y);let b='';
+  p.s.forEach(([x,y])=>{const q=(w,h,r=rx)=>b+=`<rect x="${x*cw+g}" y="${y*ch+g}" width="${w*cw-2*g}" height="${h*ch-2*g}" rx="${r}"/>`;
+    q(1,1);if(has(x+1,y))q(2,1);if(has(x,y+1))q(1,2);
+    if(has(x+1,y)&&has(x,y+1)&&has(x+1,y+1))q(2,2)});
+  const run=p.s.find(([x,y])=>has(x+1,y)),[ex,ey]=run||p.s[0],z=Math.min(cw,ch)*.135;let t='';
+  if(label)t=run?`<text x="${ex*cw+g+9}" y="${ey*ch+ch*.8}">${p.name}</text>`:`<text transform="translate(${ex*cw+cw/2-5} ${ey*ch+ch*.62}) rotate(90)">${p.name}</text>`;
+  const lip=Math.max(2,ch*.07);
+  return`<svg width="${p.w*cw}" height="${p.h*ch}" aria-hidden="true" style="--lid:${p.col[1]}" font-family="Figtree,sans-serif" font-weight="700" font-size="${cw>85?15:13}" fill="${INK}"><g><g fill="${p.col[1]}">${b}</g><g fill="${p.col[0]}" transform="translate(0 ${-lip})">${b}</g><g transform="translate(0 ${-lip/2})">${eyes(ex*cw+(run?Math.min(cw/2,z*5):cw/2),ey*ch+ch*.34,z,mood)}${t}</g></g></svg>`;
+}
+
+let P,G,cw=60,ch=48,held=null,cur=[0,0],dare=0,ghost=null,drag=null,skipClick=false,last=Date.now();
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const save=()=>store.set('b2b-'+(G.id<1000?'day':'extra'),G);
+const fresh=id=>({id,pos:P.ps.map(()=>null),ms:0,on:false,hints:0,moves:[0,0,0,0,0],won:false});
+const valid=g=>g&&Array.isArray(g.pos)&&g.pos.length===P.ps.length&&Array.isArray(g.moves);
+const cells=(p,at)=>p.s.map(([x,y])=>[x+at[0],y+at[1]]);
+function owner(x,y,skip){return P.ps.find(p=>p.i!==skip&&G.pos[p.i]&&cells(p,G.pos[p.i]).some(c=>c[0]===x&&c[1]===y))}
+const fits=(p,at)=>cells(p,at).every(([x,y])=>x>=0&&y>=0&&x<W&&y<P.R&&!P.locks.includes(y*W+x)&&!owner(x,y,p.i));
+const say=t=>$('say').textContent=t;
+
+function load(id,saved){
+  P=make(id);G=fresh(id);held=null;
+  const old=saved?.id===id?saved:store.get('b2b-'+(id<1000?'day':'extra'),null);
+  if(old?.id===id&&valid(old))G=old;
+  $('sub').textContent=id<1000?`Week ${id}. Fit every meeting in.`:`Extra week ${id}. Fit every meeting in.`;
+  $('today').hidden=id===TODAY;
+  $('dare').hidden=!dare;$('dare').textContent=dare?`Someone cleared this exact week in ${fmt(dare*1000)}. Beat it.`:'';
+  say(G.won?'Your week is full. Congratulations, probably.':`${P.ps.length} invitations are waiting. The clock starts when you pick one up.`);
+  size();
+}
+function size(){
+  const w=$('grid').clientWidth;if(!w)return;cw=w/W;
+  ch=Math.round(Math.max(44,Math.min(cw*.86,(innerHeight-(innerWidth<680?390:190))/P.R)));render();
+}
+function render(){
+  const f=document.activeElement?.dataset?.p;
+  $('hours').innerHTML=Array.from({length:P.R},(_,i)=>`<div style="height:${ch}px;padding-top:3px">${(i+8)%12+1}</div>`).join('');
+  $('grid').style.height=P.R*ch+'px';
+  let s='';for(let k=0;k<W*P.R;k++){const l=P.locks.indexOf(k);s+=`<div class="slot${l<0?'':' lock'}" data-c="${k}" style="left:${k%W*cw}px;top:${(k/W|0)*ch}px;width:${cw}px;height:${ch}px"><i>${l<0?'':`<span>${P.lockNames[l]}</span>`}</i></div>`}
+  const placed=P.ps.filter(p=>G.pos[p.i]);
+  $('grid').innerHTML=s+placed.map(p=>`<button class="pc" data-p="${p.i}" ${G.won?'tabindex="-1"':''} aria-label="${p.name}, ${DAYS[G.pos[p.i][0]]}. Take back" style="--i:${p.i};left:${G.pos[p.i][0]*cw}px;top:${G.pos[p.i][1]*ch}px">${draw(p,cw,ch,G.won?'happy':'open',true)}</button>`).join('');
+  $('grid').classList.toggle('won',G.won);
+  const t=Math.min(30,Math.max(22,cw*.36));
+  $('tray').innerHTML=P.ps.filter(p=>!G.pos[p.i]).map(p=>`<button class="pc" data-p="${p.i}" aria-pressed="${held===p.i}" aria-label="${p.name}, ${p.s.length} slots, ${p.w} days wide, ${p.h} hours tall">${draw(p,t,t*.86,'sleepy')}<span>${p.name}</span></button>`).join('');
+  $('hint').hidden=$('clear').hidden=G.won;$('result').hidden=!G.won;
+  $('time').textContent=fmt(G.ms);
+  if(f!=null)document.querySelector(`.pc[data-p="${f}"]`)?.focus({preventScroll:true});
+  mark();
+}
+function mark(){
+  document.querySelectorAll('.slot').forEach(e=>e.classList.remove('ok','bad'));if(!ghost)return;
+  const p=P.ps[ghost.p],ok=fits(p,ghost.at);if(!ok&&ghost.quiet)return;
+  cells(p,ghost.at).forEach(([x,y])=>{if(x>=0&&x<W&&y>=0&&y<P.R)$('grid').querySelector(`[data-c="${y*W+x}"]`).classList.add(ok?'ok':'bad')});
+}
+function start(){if(!G.on){G.on=true;last=Date.now()}}
+function moved(p,at){new Set(cells(p,at).map(c=>c[0])).forEach(d=>G.moves[d]++)}
+function place(p,at,quiet){
+  G.pos[p.i]=at;held=null;ghost=null;if(!quiet)say(`${p.name} accepted. ${p.quip}`);
+  if(G.pos.every(Boolean))win();else{save();render()}
+}
+function takeBack(p){moved(p,G.pos[p.i]);G.pos[p.i]=null;held=ghost=null;say(`${p.name} is back in your inbox.`);save();render()}
+function select(p){start();if(held===p.i){held=ghost=null;say('Never mind.')}else{held=p.i;cur=[0,0];ghost=null;say(`${p.name}: tap a slot, or use the arrow keys and Enter.`)}render()}
+
+$('grid').addEventListener('click',e=>{
+  if(skipClick||held===null||G.won||e.target.closest('.pc'))return;
+  const b=$('grid').getBoundingClientRect(),x=(e.clientX-b.left)/cw|0,y=(e.clientY-b.top)/ch|0,p=P.ps[held];
+  const c=p.s.find(([a,d])=>fits(p,[x-a,y-d]));
+  if(c)place(p,[x-c[0],y-c[1]]);else say(`${p.name} doesn’t fit there. Something has to move.`);
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest?.('.pc');if(!b||G.won)return;if(skipClick)return;
+  const p=P.ps[b.dataset.p];G.pos[p.i]?takeBack(p):select(p);
+});
+document.addEventListener('pointerdown',e=>{
+  skipClick=false;const b=e.target.closest?.('.pc');if(!b||G.won||e.button||drag)return;
+  const p=P.ps[b.dataset.p],r=b.querySelector('svg').getBoundingClientRect();
+  drag={id:e.pointerId,p,b,x:e.clientX,y:e.clientY,fx:(e.clientX-r.left)/r.width*p.w*cw,fy:(e.clientY-r.top)/r.height*p.h*ch+(e.pointerType==='touch'?34:0),live:false};
+});
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  if(!drag.live){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+    drag.live=true;start();held=null;drag.b.classList.add('lift');
+    const f=document.createElement('div');f.id='float';f.innerHTML=draw(drag.p,cw,ch,'open',true);document.body.append(f);drag.f=f}
+  const l=e.clientX-drag.fx,t=e.clientY-drag.fy,g=$('grid').getBoundingClientRect();
+  drag.f.style.transform=`translate(${l}px,${t}px)`;
+  ghost={p:drag.p.i,at:[Math.round((l-g.left)/cw),Math.round((t-g.top)/ch)],quiet:true};mark();
+});
+function drop(e){
+  if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(!d.live)return;
+  skipClick=true;setTimeout(()=>skipClick=false,60);d.f.remove();
+  const from=G.pos[d.p.i],at=ghost?.at;ghost=null;
+  if(e.type==='pointercancel'){render();return}
+  if(at&&fits(d.p,at)){if(from&&String(from)!==String(at))moved(d.p,from);place(d.p,at)}
+  else if(from)takeBack(d.p);else{say(`${d.p.name} is still waiting for a slot.`);render()}
+}
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+document.addEventListener('keydown',e=>{
+  if(held===null||$('done').open||drag)return;const p=P.ps[held],m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(m){e.preventDefault();if(ghost)cur=[Math.max(0,Math.min(W-p.w,cur[0]+m[0])),Math.max(0,Math.min(P.R-p.h,cur[1]+m[1]))];ghost={p:held,at:cur};mark();
+    say(`${p.name}: ${DAYS[cur[0]]}, ${(cur[1]+8)%12+1} o’clock. ${fits(p,cur)?'Fits':'Taken'}.`)}
+  else if(e.key==='Escape'){held=ghost=null;render()}
+  else if(e.key==='Enter'&&ghost&&document.activeElement?.dataset?.p==held){e.preventDefault();fits(p,cur)?place(p,cur):say(`${p.name} doesn’t fit there.`)}
+});
+
+$('hint').onclick=()=>{
+  start();const p=P.ps.find(p=>String(G.pos[p.i])!==String(p.home));if(!p)return;
+  G.pos[p.i]=null;cells(p,p.home).forEach(([x,y])=>{const o=owner(x,y,p.i);if(o)G.pos[o.i]=null});
+  G.hints++;G.ms+=20000;say(`Your assistant booked ${p.name}. That cost you 20 seconds.`);place(p,[...p.home],true);
+};
+$('clear').onclick=()=>{P.ps.forEach(p=>{if(G.pos[p.i])moved(p,G.pos[p.i])});G.pos=G.pos.map(()=>null);held=ghost=null;say('Week cleared. Enjoy it while it lasts.');save();render()};
+const extra=()=>{$('done').close();dare=0;load(1000+(Math.random()*9000|0));scrollTo(0,0)};
+$('extra').onclick=$('again').onclick=extra;
+$('today').onclick=()=>{dare=0;load(TODAY)};
+$('close').onclick=()=>$('done').close();$('result').onclick=()=>show();
+
+function win(){
+  G.won=true;G.on=false;
+  if(G.id===TODAY){const s=store.get('b2b-streak',{last:0,n:0});if(s.last!==TODAY)store.set('b2b-streak',{last:TODAY,n:s.last===TODAY-1?s.n+1:1})}
+  save();say('Your week is full. Congratulations, probably.');render();const id=G.id;setTimeout(()=>{if(G.id===id&&G.won)show()},1000);
+}
+const rank=()=>{const s=G.ms/1000;return s<45?'Chief of Staff':s<100?'Calendar whisperer':s<200?'Meeting survivor':s<400?'Double-booked':'Reply-all casualty'};
+const level=n=>n===0?0:n<3?1:2;
+const url=()=>LINK&&`${LINK}#${G.id<1000?'week':'extra'}-${G.id}-in-${Math.max(1,Math.floor(G.ms/1000))}`;
+const text=()=>`Back to Back, ${G.id<1000?'week':'extra week'} ${G.id}
+I fit ${P.ps.length} meetings into one week in ${fmt(G.ms)}${G.hints?` with ${G.hints} hint${G.hints>1?'s':''}`:''}.
+Rank: ${rank()}
+
+${G.moves.map((n,i)=>DAYS[i]+' '+['🟩','🟨','🟥'][level(n)]).join('  ')}
+
+Can you clear the same calendar faster?${url()?'\n'+url():''}`;
+async function show(){
+  const s=store.get('b2b-streak',{last:0,n:0}),red=G.moves.reduce((a,b)=>a+b,0);
+  $('rank').textContent=rank();
+  $('stats').textContent=[dare?(Math.floor(G.ms/1000)<dare?`You beat ${fmt(dare*1000)}. Send it back.`:`${fmt(dare*1000)} still stands.`):'',red?'Yellow and red days are the ones you kept rescheduling.':'Not a single reschedule.',G.id===TODAY&&s.n>1?`${s.n}-day streak.`:'',G.id===TODAY?'Next week arrives tomorrow.':''].filter(Boolean).join(' ');
+  $('post').href='https://www.linkedin.com/feed/?shareActive=true&text='+encodeURIComponent(text());
+  if(!$('done').open)$('done').showModal();
+  await Promise.race([Promise.all([document.fonts.load('80px "Bagel Fat One"'),document.fonts.load('700 40px Figtree')]).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+  const c=paint();$('card').src=c.toDataURL('image/png');
+  $('card').alt=`Result card: ${fmt(G.ms)}, ${rank()}. ${G.moves.map((n,i)=>DAYS[i]+' '+['calm','busy','chaos'][level(n)]).join(', ')}.`;
+}
+let canvas;
+function paint(){
+  canvas=document.createElement('canvas');canvas.width=canvas.height=1080;const c=canvas.getContext('2d'),box=(x,y,w,h,r,f)=>{c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
+  const t=(s,x,y,f,col=INK,al='center')=>{c.font=f;c.fillStyle=col;c.textAlign=al;c.fillText(s,x,y)},B='"Bagel Fat One",sans-serif';
+  c.fillStyle='#ffcf33';c.fillRect(0,0,1080,1080);
+  box(70,84,940,926,50,'#dba70f');box(70,64,940,926,50,'#fffaf0');
+  c.save();c.beginPath();c.roundRect(70,64,940,926,50);c.clip();c.fillStyle='#e8432e';c.fillRect(70,64,940,170);c.restore();
+  for(let x=130;x<=950;x+=82){c.fillStyle='#8f1e10';c.beginPath();c.arc(x,98,13,0,7);c.fill()}
+  t('Back to Back',120,200,'68px '+B,'#fff','left');t((G.id<1000?'Week ':'Extra ')+G.id,960,197,'700 40px Figtree,sans-serif','#fff','right');
+  t(fmt(G.ms),540,470,'230px '+B);t(rank(),540,560,'66px '+B,'#c9301d');
+  t(`${P.ps.length} meetings, one week${G.hints?`, ${G.hints} hint${G.hints>1?'s':''}`:''}`,540,618,'700 36px Figtree,sans-serif');
+  G.moves.forEach((n,i)=>{const l=level(n),x=116+i*173,h=[150,180,210][l],y=880-h,[a,b]=[COL[2],['#ffb833','#cc7d0c'],COL[0]][l];
+    box(x,y+14,156,h,36,b);box(x,y,156,h,36,a);
+    [-1,1].forEach(d=>{const ex=x+78+d*30,ey=y+62;c.lineWidth=9;c.lineCap='round';c.strokeStyle=INK;
+      if(!l){c.beginPath();c.arc(ex,ey+8,17,Math.PI*1.1,Math.PI*1.9);c.stroke();return}
+      c.fillStyle='#fff';c.beginPath();c.arc(ex,ey,25,0,7);c.fill();c.fillStyle=INK;c.beginPath();c.arc(ex+3,ey+(l>1?-3:7),l>1?6:12,0,7);c.fill();
+      if(l<2){c.fillStyle=b;c.beginPath();c.arc(ex,ey,26,Math.PI,0);c.fill()}});
+    c.lineWidth=8;c.strokeStyle=INK;c.beginPath();
+    if(!l)c.arc(x+78,y+84,17,.2,Math.PI-.2);else if(l<2){c.moveTo(x+62,y+112);c.lineTo(x+94,y+112)}else c.ellipse(x+78,y+122,14,19,0,0,7);c.stroke();
+    t(DAYS[i],x+78,948,'700 36px Figtree,sans-serif')});
+  return canvas;
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(text());$('note').textContent='Copied. Paste it into a post or a team chat.'}catch{$('note').textContent=text()}};
+$('copyimg').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>canvas.toBlob(r))})]);$('note').textContent='Picture copied. Paste it into your post.'}catch{$('note').textContent='Your browser blocked that. Press and hold the picture, or right-click it, to save it.'}};
+
+setInterval(()=>{const n=Date.now();if(G?.on&&!document.hidden){G.ms+=Math.min(1000,n-last);$('time').textContent=fmt(G.ms)}last=n},200);
+document.addEventListener('visibilitychange',()=>{if(G?.on)save()});
+function route(saved){
+  const m=/^#(week|extra)-(\d{1,4})-in-(\d{1,5})$/.exec(location.hash);let id=0;dare=0;
+  if(m){id=+m[2];if(m[1]==='week'?id>=1&&id<=TODAY&&id<1000:id>=1000)dare=+m[3];else id=0}
+  load(id||saved?.id||TODAY,saved);
+}
+addEventListener('hashchange',()=>route());
+const ro=new ResizeObserver(()=>{if(!drag&&P)size()});
+function boot(d){route(d?.G);ro.observe($('hours').parentElement)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({G}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
