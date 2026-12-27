@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Mount Rainier in 3D</title>
+<meta name="claude:search" content="Interactive 3D terrain model of Mount Rainier built from USGS elevation, USGS trails and Sentinel-2 satellite imagery. Set a date and time to see real sun and shadow, colour the ground by slope steepness or hours of sun, and tap trails to plan a hike with distance, climb and an elevation profile. Dark map-brochure look. Also a trail planner, topographic relief map or hiking route tool.">
+<meta name="description" content="A true-scale 3D model of Mount Rainier from public elevation, satellite and trail data. Plan a hike, and see where the sun falls at any hour.">
+<meta property="og:title" content="Mount Rainier in 3D">
+<meta property="og:description" content="Plan a hike on a true-scale model, and see where the sun falls at any hour.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://kimsoochul-sk.github.io/promotion-game/rainier/">
+<meta property="og:image" content="https://kimsoochul-sk.github.io/promotion-game/rainier/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#1a1c1b);--ink:light-dark(#191b1a,#f1f0ea);--dim:light-dark(#5a5f5b,#adb1aa);--line:light-dark(#d9d8cf,#3a3e3b);--hot:light-dark(#c8320c,#ff7a4d);--field:light-dark(#fff,#262927)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;overflow:hidden;background:#8fa7b5;color:var(--ink);font:16px/1.45 Hind,"Segoe UI",system-ui,sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+header{position:fixed;inset:0 0 auto;height:56px;background:#000;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 18px;z-index:3}
+h1{font-size:25px;font-weight:700;line-height:1;margin:0;padding-top:4px;white-space:nowrap}header p{margin:0;font-size:14px;color:#cfd2cd;padding-top:3px}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labels span{position:absolute;left:0;top:0;white-space:nowrap;font-size:14px;font-weight:600;color:#fff;text-shadow:0 0 3px #000,0 0 6px #000a,0 1px 2px #000;will-change:transform}
+#labels .g,#labels .w{font-weight:500;font-style:italic;color:#d6f0ff}#labels .p{background:#000c;border-radius:3px;padding:2px 7px 0;text-shadow:none}
+#labels .pin{background:#fff;color:#191b1a;border-radius:4px;padding:5px 10px 3px;text-shadow:none;font-weight:500;line-height:1.35;box-shadow:0 2px 8px #0006;z-index:2}
+#panel{position:fixed;top:56px;left:0;bottom:0;width:352px;background:var(--bg);overflow-y:auto;padding:14px 18px 20px;z-index:2;overscroll-behavior:contain}
+section+section{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+h2{font-size:18px;font-weight:700;margin:0 0 8px;line-height:1.2}p{margin:0 0 8px}.dim{color:var(--dim);font-size:14px}
+button,select,input[type=date]{font:500 16px Hind,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:4px 12px 2px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}select{width:100%}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--ink);border-radius:6px;overflow:hidden}.seg button{border:0;border-radius:0;background:none}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.seg button:focus-visible{outline-offset:-4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row>*{flex:1 1 0;padding-inline:4px;white-space:nowrap}
+.sun{display:flex;align-items:center;justify-content:space-between;gap:10px}#clock{font-size:30px;font-weight:700;line-height:1;padding-top:6px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--hot);cursor:pointer}
+#key{margin-top:10px}#key ul{list-style:none;margin:0;padding:0;display:flex;gap:2px}#key li{flex:1;font-size:13px;line-height:1.3}#key i{display:block;height:12px;margin-bottom:4px}#key p{margin:6px 0 0}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px;margin:12px 0 4px}dt{font-size:14px;color:var(--dim)}dd{margin:0;font-size:22px;font-weight:700;line-height:1.1}
+#prof{display:block;width:100%;height:132px;touch-action:none;cursor:crosshair;margin-top:8px}
+#prof text{font-size:13px;fill:var(--dim)}
+#load{position:fixed;inset:56px 0 0;display:grid;place-content:center;text-align:center;background:#26343c;color:#fff;z-index:4;padding:20px}#load progress{width:min(320px,70vw);height:8px;accent-color:#fff}#load p{font-size:18px}
+[hidden]{display:none!important}a{color:inherit}details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+@media(max-width:760px){header p{display:none}#panel{top:auto;width:auto;right:0;height:46%;padding:12px 16px 20px}h1{font-size:22px}#labels span{font-size:13px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body>
+<canvas id="view" tabindex="0" role="application" aria-label="3D model of Mount Rainier. Drag to turn, right-drag or two fingers to move, scroll or pinch to zoom. Arrow keys turn and tilt, plus and minus zoom."></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header><h1>Mount Rainier</h1><p>True-scale terrain, 26 km across</p></header>
+<main id="panel">
+<section><h2>Plan a hike</h2>
+<select id="hike" aria-label="Choose a hike"></select>
+<p class="dim" id="hint" style="margin-top:8px">Or tap any trail to start, then tap further along to extend.</p>
+<dl id="stats"><div><dt>Distance</dt><dd id="s1"></dd></div><div><dt>Climb</dt><dd id="s2"></dd></div><div><dt>Walking time</dt><dd id="s3"></dd></div></dl>
+<svg id="prof" role="img" aria-label="Elevation profile of the route"></svg><p class="dim" id="lit"></p>
+<div class="row"><button id="undo">Undo</button><button id="back">Out and back</button><button id="clear">Clear</button></div>
+<div class="row"><button id="save">Save GPX</button><button id="units">Use km</button></div></section>
+<section><h2>Sun and shadow</h2><div class="sun"><span id="clock"></span><input type="date" id="date" aria-label="Date"></div>
+<input type="range" id="time" min="0" max="1435" step="5" aria-label="Time of day"><p class="dim" id="rise"></p></section>
+<section><h2>Colour the ground by</h2><div class="seg" id="mode"><button data-m="0" aria-pressed="true">Satellite</button><button data-m="1" aria-pressed="false">Slope</button><button data-m="2" aria-pressed="false">Sun hours</button></div><div id="key"></div></section>
+<section><h2>Take it with you</h2><p class="dim">A solid, printable block of the whole mountain, 150 mm wide with no height exaggeration.</p><button id="stl" style="width:100%">Save 3D print file (STL)</button></section>
+<section><details><summary>Where the data comes from</summary>
+<p class="dim">Elevation: USGS 3D Elevation Program, 1/3 arc-second, resampled to 12.7 m. The model puts the summit at <span id="top"></span>.</p>
+<p class="dim">Ground colour: Copernicus Sentinel-2, 15 August 2023, with the light of that morning removed so the sun here can relight it. Some of its deepest shadows remain. Snow cover is from that day, whatever date you pick.</p>
+<p class="dim">Trails and names: USGS National Transportation Dataset and Geographic Names Information System. Small breaks between trails were joined.</p>
+<p class="dim">Walking time assumes 4 km an hour plus an hour for each 500 m of climb, without stops. Sun and shadow ignore cloud and trees.</p>
+<p class="dim">Contains modified Copernicus Sentinel data 2023.</p></details>
+<p class="dim" style="margin:0">For planning only. Trails close and snow lingers, so check <a href="https://www.nps.gov/mora/planyourvisit/trails-and-backcountry-camp-conditions.htm">park trail conditions</a> before you go.</p></section>
+</main>
+<div id="load" role="status"><p id="lt">Loading the mountain</p><progress id="lp" max="1" value="0"></progress></div>
+<script type="module" src="app.js"></script>
+</body></html>
