@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>City of Light</title>
+<meta name="claude:search" content="Interactive 3D Manhattan drawn from millions of real laser scan points on a black night sky. Search an address or building to light it up in orange and see its measured height and rank, fly through the towers, colour the city by height, trees or sunlight at any hour, and save a picture to share. Also a lidar point cloud viewer, find my office, or New York skyline map.">
+<meta name="description" content="Manhattan rebuilt from millions of real laser measurements. Find your office and see how it ranks.">
+<meta property="og:title" content="City of Light: find your office in lasers">
+<meta property="og:description" content="Manhattan rebuilt from millions of real laser measurements. Search an address and light it up.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://kimsoochul-sk.github.io/promotion-game/city-of-light/">
+<meta property="og:image" content="https://kimsoochul-sk.github.io/promotion-game/city-of-light/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#eaf4f5;--dim:#a9c3cb;--hot:#ff8248;--pane:#0b131ef2;--line:#2b3d4c}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;overflow:hidden;background:#04050b;color:var(--ink);font:400 16px/1.4 "Familjen Grotesk","Segoe UI",system-ui,sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#left{position:fixed;left:32px;top:28px;width:350px;pointer-events:none}#left>*{pointer-events:auto}
+h1{margin:0;font-size:46px;line-height:1;font-weight:600}#sub{margin:10px 0 16px;color:var(--dim)}
+#find{position:relative}input#q{width:100%;height:50px;border:0;border-radius:8px;background:var(--ink);color:#0a1420;font:500 17px "Familjen Grotesk","Segoe UI",sans-serif;padding:0 16px}#q::placeholder{color:#4b606b}
+#list{position:absolute;inset:54px 0 auto;margin:0;padding:4px;list-style:none;background:var(--ink);color:#0a1420;border-radius:8px;z-index:3;max-height:320px;overflow:auto}#list li{padding:10px 12px;border-radius:5px;cursor:pointer}#list li[aria-selected=true],#list li:hover{background:#c6dfe4}#list .none{cursor:default;background:none}
+button,.btn{font:500 16px "Familjen Grotesk","Segoe UI",sans-serif;color:var(--ink);background:var(--pane);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}button:hover,.btn:hover{border-color:var(--dim)}
+.main{background:var(--hot);border-color:var(--hot);color:#1c0a02;font-weight:600}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#try{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#try button{font-size:15px;padding:0 12px}
+#card{position:relative;margin-top:12px;background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:16px 18px}#card h2{margin:0;font-size:23px;line-height:1.15;font-weight:600;padding-right:36px}
+#big{font-size:40px;font-weight:600;line-height:1.1;margin:8px 0 0;color:var(--hot)}#card p{margin:4px 0 0;color:#c9dadd}#note{font-size:15px}#card .row{display:flex;gap:8px;margin-top:14px}#card .row>*{flex:1}#x{position:absolute;right:8px;top:8px;border:0;background:none;width:44px;padding:0;font-size:22px}
+#bar{position:fixed;right:24px;bottom:22px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;align-items:center}
+.seg{display:flex;background:var(--pane);border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;background:none}.seg [aria-pressed=true]{background:var(--ink);color:#0a1420}.seg button:focus-visible{outline-offset:-4px}
+#sun{position:fixed;right:24px;bottom:78px;width:330px;background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:12px 16px}#sun div{display:flex;justify-content:space-between;align-items:center;gap:10px}#clock{font-size:26px;font-weight:600}#sun input[type=date]{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;height:44px;padding:0 10px}#time{width:100%;height:44px;margin:0;accent-color:var(--hot)}#sun p{margin:0;font-size:14px;color:var(--dim)}
+#tag{position:fixed;left:0;top:0;pointer-events:none;border-left:2px solid var(--hot);padding:0 0 74px 10px;font-weight:600;font-size:18px;line-height:1.1;text-shadow:0 0 6px #04050b,0 0 3px #04050b;white-space:nowrap}
+#prog{position:fixed;left:0;bottom:0;height:3px;background:var(--hot);width:0;transition:width .3s}
+#say{position:fixed;left:32px;bottom:26px;margin:0;color:var(--dim);font-size:15px}
+dialog{border:1px solid var(--line);border-radius:12px;background:#0b131e;color:var(--ink);width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:20px}dialog::backdrop{background:#04050bcc}dialog h2{margin:0 0 10px;font-size:26px;font-weight:600}dialog p{margin:0 0 10px;color:#c9dadd}dialog img{width:auto;max-width:100%;max-height:min(50dvh,560px);margin-inline:auto;border-radius:8px;display:block;margin-bottom:12px}dialog .row{display:flex;flex-wrap:wrap;gap:8px}dialog a:not(.btn){color:inherit}
+body.picked #sub,body.picked #say{display:none}body.picked h1{margin-bottom:14px;text-shadow:0 0 14px #04050b,0 0 6px #04050b,0 0 3px #04050b}
+@media(max-width:760px){#left{left:16px;right:16px;top:14px;width:auto}h1{font-size:32px}#sub{font-size:15px;margin:5px 0 10px}#card{position:fixed;left:12px;right:12px;bottom:118px;padding:12px 14px}#card h2{font-size:19px}#big{font-size:28px;margin-top:2px}#card p{font-size:15px}#card .row{margin-top:10px}
+#bar{left:12px;right:12px;bottom:12px;justify-content:center;gap:8px}.seg{width:100%}.seg button{flex:1;padding:0 6px}#bar>button{flex:1}#sun{left:12px;right:12px;width:auto;bottom:118px}#say{display:none}body.picked #try,body.picked #sub{display:none}body.sun #card{display:none}#tag{font-size:16px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body>
+<canvas id="view" tabindex="0" role="application" aria-label="3D point cloud of Manhattan. Drag to turn, right-drag or two fingers to move, scroll or pinch to zoom, tap a building to measure it. Arrow keys fly, Q and E turn."></canvas>
+<div id="tag" hidden></div>
+<div id="left"><h1>City of Light</h1><p id="sub">Manhattan, drawn only from laser measurements taken by plane in spring 2014.</p>
+<div id="find"><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="list" aria-label="Find a building or address" placeholder="Find your office, e.g. 350 5th Ave" autocomplete="off" spellcheck="false" disabled><ul id="list" role="listbox" hidden></ul></div>
+<div id="try"></div>
+<section id="card" aria-live="polite" hidden><button id="x" aria-label="Close">×</button><h2 id="cn"></h2><div id="big"></div><p id="rank"></p><p id="cnt"></p><p id="note"></p><div class="row"><button class="main" id="share">Share picture</button><button id="around">Look around</button></div></section></div>
+<div id="sun" hidden><div><span id="clock"></span><input type="date" id="date" aria-label="Date"></div><input type="range" id="time" min="0" max="1435" step="5" aria-label="Time of day"><p id="rise"></p></div>
+<div id="bar"><div class="seg" id="mode"><button data-m="0" aria-pressed="true">Height</button><button data-m="1" aria-pressed="false">Trees</button><button data-m="2" aria-pressed="false">Sunlight</button></div><button id="tour">Fly the city</button><button id="info">About</button></div>
+<p id="say" role="status">Loading the first million points</p><div id="prog"></div>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Share your building</h2><img id="pic" alt=""><p id="cap"></p><div class="row"><button class="main" id="save">Save picture</button><button id="copy">Copy caption</button><a class="btn" id="li" target="_blank" rel="noopener">Post on LinkedIn</a><button id="dx">Close</button></div></dialog>
+<dialog id="abt" aria-labelledby="at"><h2 id="at">How this was made</h2>
+<p>Planes scanned New York with lasers in March and April 2014. Each dot is one of those measurements. The full scan of the city holds 4.75 billion points; this page draws up to <span id="tot"></span>.</p>
+<p>Buildings finished since 2014, such as Hudson Yards, are not here, and some are caught half-built. Glass lets laser light through and thin spires are easy to miss, so parts of some towers have few points. Nothing has been drawn in to fill the gaps.</p>
+<p>Heights run from the street to the highest solid group of points. Against published heights for 31,284 buildings, half are within about 3 m. Ranks compare the <span id="nb"></span> buildings measured here, which include small parts of Brooklyn, Queens and New Jersey.</p>
+<p>The scan doesn't label trees, so the Trees view shows anything raised off the ground that isn't a building, pier or boat. Street furniture and some trucks get in.</p>
+<p>Laser data: USGS 3D Elevation Program. Building outlines, names and addresses: Overture Maps Foundation, © OpenStreetMap contributors.</p><div class="row"><button id="ax">Close</button></div></dialog>
+<script type="module" src="app.js"></script>
+</body></html>
