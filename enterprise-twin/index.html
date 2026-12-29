@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Enterprise AI Value Simulator</title>
+<meta name="claude:search" content="A 3D business simulator. A sample food ingredient company runs as six connected production lines, and you drop AI agents onto any stage to see bottlenecks move and money change over three to five years. Compare two plans side by side, with ranges, payback and editable assumptions. Also known as an enterprise digital twin, AI ROI calculator or time-to-market simulator.">
+<meta name="description" content="Drop AI onto any stage of a 3D company and watch bottlenecks, launches and profit change. Compare two investment plans side by side.">
+<meta property="og:title" content="Enterprise AI Value Simulator">
+<meta property="og:description" content="Fix one bottleneck and see where the next one appears. A 3D company you can invest in.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kimsoochul-sk.github.io/promotion-game/enterprise-twin/">
+<meta property="og:image" content="https://kimsoochul-sk.github.io/promotion-game/enterprise-twin/preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../hazard-hunt/lib/three.module.min.js","three/addons/":"../hazard-hunt/lib/"}}</script>
+</head><body>
+<header class="band"><h1>Enterprise AI Value Simulator</h1>
+<div class="row"><div class="seg" id="which" role="group" aria-label="Plan to edit"></div><button id="undo">Undo</button><button id="reset">Start over</button></div></header>
+
+<section id="stage" aria-label="3D company">
+<canvas id="view" aria-label="Six production lines, one per value chain. Tap a stage to choose it. The same controls are listed below."></canvas><div id="labels" aria-hidden="true"></div>
+<div id="find"><h2 id="finding" role="status">Working it out</h2><p id="findsub"></p></div>
+<button id="chip"><i></i>Drag an AI agent onto any stage</button>
+</section>
+<div class="band bar"><button id="play">Play</button><label for="month" id="when">Month 0</label><input type="range" id="month" min="0" max="59" step="0.1" value="30"><p id="jam" role="status"></p></div>
+
+<section class="band"><nav class="scroll" id="flows" aria-label="Value chains"></nav><div id="stages"></div></section>
+
+<section class="band tint"><div class="two"><div><h2>What to do with the time AI saves</h2><p class="sub">An hour can only be used once. More for growth lifts what each stage can handle.</p><div id="split"></div></div>
+<div><h2>General assistant licenses</h2><p class="sub">These save a little time for everyone. Specialist agents save a lot at one stage.</p><div class="sl"><label for="lic">Licenses</label><output id="licv"></output><input type="range" id="lic" min="0" max="1200" step="50"></div><p id="licn" class="sub"></p>
+<div id="next"></div></div></div></section>
+
+<section class="band"><div class="two"><div><h2 id="valh">Where the value comes from</h2><p class="sub">Average of 200 runs, in today’s money. Some agents disappoint, start late or overspend.</p><div id="bars"></div></div>
+<div><h2>Money in and out over time</h2><p class="sub">Running total. The shaded area holds 8 of 10 runs for the plan you’re editing.</p><div id="chart"></div><details><summary>See it by year</summary><div class="scroll"><table id="years"></table></div></details></div></div></section>
+
+<section class="band tint"><h2>Compare two plans</h2><p class="sub">Pick a question to load a ready-made pair, or build your own plans A and B above. Loading a pair replaces both plans.</p><div class="row" id="asks"></div><p id="verdict" role="status"></p><div id="versus"></div></section>
+
+<section class="band"><div class="two"><div><h2>Time to market</h2><p class="sub">Working time per stage once AI is fully in use, before any waiting.</p><div id="lead"></div></div>
+<div><h2>What an earlier launch is worth</h2><p class="sub" id="earlysub"></p><div id="early"></div></div></div></section>
+
+<section class="band tint"><h2>Which process gives the best return for its risk?</h2><p class="sub">Each value chain gets AI at all five stages on its own, using this plan’s split of saved time. Ranked by average gain per $1 spent.</p><div id="rank"></div></section>
+
+<section class="band"><h2>Assumptions</h2><p class="sub">Every figure here is a made-up starting point for a sample food ingredient company, not a benchmark. Replace them with your own. They apply to both plans.</p><div id="assume"></div>
+<details><summary>How the model works</summary><ul>
+<li>Every result is the company with your plan minus the same company with no AI.</li>
+<li>An agent costs setup money for three months, then a yearly running cost. Its benefit builds up over the adoption time.</li>
+<li>In Idea to market, projects queue at each stage. In Procure, Produce and Order, the tightest stage limits total sales, and new products need room there too.</li>
+<li>Reducing roles has a one-time cost. Avoided hiring only counts up to the hires you had planned.</li>
+<li>Extra products are credited for their whole life. If “the whole product life moves earlier” is chosen, sales gained at the start are taken off again at the end.</li>
+<li>It leaves out taxes, price changes, competitor moves and new factory spending.</li></ul></details></section>
+<div id="ghost" hidden></div><div id="tip" hidden></div>
+<script type="module" src="app.js"></script></body></html>
