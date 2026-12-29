@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Food X-Ray</title>
+<meta name="claude:search" content="Food X-Ray: take apart a real packaged food. Shows the measured nutrient mass of 100 g from the USDA branded foods database, the label ingredient statement in legal weight order, what each ingredient is for, its molecule in 3D, and where the product sits among all products in its category. For food science, product development, nutrition and labelling.">
+<meta name="description" content="Pick a packaged food and take it apart: measured mass, every ingredient, what each one does, and where it sits among thousands of similar products.">
+<meta property="og:title" content="Food X-Ray"><meta property="og:description" content="Take apart a real packaged food: measured mass, every ingredient, what each one is for, and how it compares with thousands of others.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://kimsoochul-sk.github.io/promotion-game/food-xray/">
+<meta property="og:image" content="https://kimsoochul-sk.github.io/promotion-game/food-xray/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--panel:#14181e;--line:#2a313c;--ink:#f2f5f8;--dim:#98a3b3;--acc:#ffb703;--hot:#ff6b53}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:400 16px/1.45 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+h1{margin:0 0 2px;font-size:21px;font-weight:700;letter-spacing:-.01em}h2{margin:14px 0 7px;font-size:15px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.sub{color:var(--dim);font-size:14px;margin:0 0 12px}
+#left{position:fixed;left:18px;top:16px;width:340px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;gap:11px;overflow:auto;scrollbar-width:thin;padding-right:4px}
+#right{position:fixed;right:18px;top:16px;width:360px;max-height:calc(100dvh - 32px);overflow:auto;scrollbar-width:thin}
+.card{background:#14181eec;border:1px solid var(--line);border-radius:12px;padding:13px 15px;backdrop-filter:blur(8px)}
+input,button,select{font:inherit;color:inherit}
+#q{width:100%;height:42px;background:#0b1016;border:1px solid var(--line);border-radius:8px;padding:0 12px}
+#q:focus{outline:2px solid var(--acc);outline-offset:-1px}
+#sug{list-style:none;margin:6px 0 0;padding:0;max-height:240px;overflow:auto}
+#sug li button,#ings button{width:100%;text-align:left;background:none;border:0;border-radius:7px;padding:7px 9px;cursor:pointer;display:flex;gap:9px;align-items:center;font-size:15px}
+#sug li button:hover,#ings button:hover,#ings button[aria-current]{background:#1e2530}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.chips button{background:#1b2230;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:13px;cursor:pointer}
+.chips button:hover,.chips button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+#pname{font-size:21px;font-weight:700;line-height:1.15;margin:0 0 3px}#pbrand{color:var(--acc);font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin:0 0 4px}
+#pmeta{color:var(--dim);font-size:12.5px;margin:0}
+#ings{margin:0 -6px;max-height:34dvh;overflow:auto;scrollbar-width:thin}
+.dot{width:9px;height:9px;border-radius:3px;flex:none}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:1px 5px;white-space:nowrap}
+.two{border-top:1px dashed var(--line);margin:7px 8px 5px;padding-top:5px;font-size:12px;color:var(--dim)}
+.mass{display:flex;height:16px;border-radius:5px;overflow:hidden;margin:4px 0 8px}
+.mass i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--dim)}.leg span{display:flex;align-items:center;gap:5px}
+.pc{margin:9px 0 0}.pc b{color:var(--ink)}
+.rail{position:relative;height:7px;border-radius:4px;background:linear-gradient(90deg,#1b2230,#2f3a4a);margin:5px 0 2px}
+.rail i{position:absolute;top:-3px;width:3px;height:13px;border-radius:2px;background:var(--acc)}
+.rail u{position:absolute;top:0;height:7px;border-radius:4px;background:#39455a}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{background:#1b2230;border:1px solid var(--line);border-radius:8px;padding:0 13px;min-height:38px;display:inline-flex;align-items:center;cursor:pointer;text-decoration:none;color:inherit;font-size:14.5px}
+.btn:hover{border-color:var(--acc)}.btn.main{background:var(--acc);border-color:var(--acc);color:#20160a;font-weight:600}
+#mname{font-size:22px;font-weight:700;margin:0 0 2px}#mrole{font-size:13px;font-weight:600;margin:0 0 7px}
+#mdoes{font-size:14.5px;margin:0 0 9px}#mform{color:var(--dim);font-size:12.5px;margin:0}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(700px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px}dialog::backdrop{background:#000d}
+dialog p{margin:0 0 10px;font-size:14.5px}dialog img{display:block;max-width:100%;max-height:46dvh;margin:0 auto 12px;border-radius:8px}
+#raw{font-size:12.5px;color:var(--dim);line-height:1.5;max-height:22dvh;overflow:auto;margin:0}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:20px;color:var(--dim)}
+.lab{position:fixed;left:0;top:0;pointer-events:none;font-size:12.5px;font-weight:600;white-space:nowrap;padding:1px 6px;border-radius:5px;background:#0b0d10cc;border:1px solid var(--line)}
+@media(max-width:1080px){
+ #left{left:9px;right:9px;top:9px;width:auto;max-height:46dvh}
+ #right{left:9px;right:9px;top:auto;bottom:9px;width:auto;max-height:52dvh}
+ .chips{max-height:74px;overflow:auto;scrollbar-width:thin}
+ #ings{max-height:22dvh}.lab{display:none}
+ body.mol #left{display:none}
+ body.has #cats,body.has .sub{display:none}body.searching #cats{display:flex}
+ .sub{margin-bottom:9px}h1{font-size:19px}#pname{font-size:18px}}
+@media(max-width:1080px) and (max-height:760px){#left{max-height:40dvh}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script></head><body>
+<canvas id="view" aria-label="3D view: the measured mass of 100 g of the product, and its ingredients in label order. Drag to turn."></canvas><div id="labs" aria-hidden="true"></div>
+<div id="left">
+ <section class="card"><h1>Food X-Ray</h1><p class="sub">Take a packaged food apart. Every number here is off the label.</p>
+  <input id="q" type="search" placeholder="Search 1,600 products, e.g. Oreo" autocomplete="off" aria-label="Search for a product"><ul id="sug" role="listbox"></ul>
+  <div class="chips" id="cats"></div></section>
+ <section class="card" id="pcard" hidden>
+  <p id="pbrand"></p><p id="pname"></p><p id="pmeta"></p>
+  <h2>100 grams holds</h2><div class="mass" id="mass"></div><div class="leg" id="leg"></div>
+  <h2 id="ingh">Ingredients, heaviest first</h2><div id="ings"></div>
+  <div class="row"><button class="btn" id="about">How this works</button><button class="btn" id="label">The label</button></div></section>
+</div>
+<section class="card" id="right" hidden>
+ <p id="mname"></p><p id="mrole"></p><p id="mdoes"></p><p id="mform"></p>
+ <div id="ctx"></div>
+ <div class="row"><button class="btn main" id="share">Share this</button><button class="btn" id="back">Back to the product</button></div></section>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt" style="font-size:23px;margin-top:0">Share</h2><img id="pic" alt=""><p id="cap"></p>
+ <div class="row"><button class="btn main" id="save">Save picture</button><button class="btn" id="copy">Copy caption</button><a class="btn" id="li" target="_blank" rel="noopener">Post on LinkedIn</a><button class="btn" id="dx">Close</button></div></dialog>
+<dialog id="lbl" aria-labelledby="lt"><h2 id="lt" style="font-size:23px;margin-top:0">The ingredient statement, as the label has it</h2>
+ <p id="raw"></p><p class="sub" id="lsrc"></p><div class="row"><button class="btn" id="lx">Close</button></div></dialog>
+<dialog id="abt" aria-labelledby="at"><h2 id="at" style="font-size:23px;margin-top:0">How this works, and what it cannot tell you</h2>
+<p><b>The product is real.</b> Name, brand, serving size, ingredient statement and the whole nutrient panel come from the USDA FoodData Central branded foods dataset, which holds label data supplied by manufacturers. <span id="nsrc"></span> Nutrients are per 100 grams, as USDA stores them. A label is a snapshot: each product here shows the date its record was last updated, and recipes change.</p>
+<p><b>The mass bar is measured, the order is law, the amounts are not given.</b> United States labelling rules require ingredients in descending order of weight, and allow everything at 2% or less to be grouped after a marker. So the ladder's order is real, and the 2% line is real. The percentage of each ingredient is not on the label and is not shown here, because guessing it would be inventing data. What is measured is the nutrient mass: fat, carbohydrate, sugar, fibre, protein and sodium in grams per 100 grams.</p>
+<p><b>What each ingredient is for is not label data.</b> Those notes come from a hand-built table of about 165 common ingredients covering roughly 70% of the mentions in these products. It is formulation knowledge, and you should treat it as a knowledgeable colleague's summary, not as a source. Where a role is only inferred from the name, the app says so.</p>
+<p><b>The molecules are built, not measured.</b> Each structure is generated from its chemical formula with RDKit, using distance geometry and an MMFF94 force field: a plausible low-energy shape, not a crystal structure. The build refuses any molecule whose formula does not match the published one. Many ingredients are mixtures or polymers — cream, natural flavour, carrageenan — and those have no single molecule, so none is shown.</p>
+<p><b>Where it sits</b> compares this product with every product in its USDA category that has a complete panel — tens of thousands of them — not with a dietary guideline. A product at the 90th percentile for sugar is sweeter than nine in ten products of its kind, which says nothing on its own about whether you should eat it.</p>
+<div class="row"><button class="btn" id="ax">Close</button></div></dialog>
+<div id="load">Loading label data…</div>
+<script type="module" src="app.js"></script></body></html>
