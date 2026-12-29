@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The wrong target</title>
+<meta name="claude:search" content="Kinase selectivity explorer: pick a drug target and see which other human kinases share the same ATP binding pocket, measured from Protein Data Bank X-ray structures. Compares pocket residues position by position, overlays two pockets in 3D, names the gatekeeper, and ranks off-target look-alikes. For drug discovery, medicinal chemistry, target selection and structural biology.">
+<meta name="description" content="Your compound binds the target. Here are the other human kinases with almost the same pocket, measured from real structures.">
+<meta property="og:title" content="The wrong target"><meta property="og:description" content="Pick a kinase. See every other human kinase with nearly the same ATP pocket, measured from X-ray structures.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://kimsoochul-sk.github.io/promotion-game/wrong-target/">
+<meta property="og:image" content="https://kimsoochul-sk.github.io/promotion-game/wrong-target/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#080c14;--panel:#111826;--line:#243149;--ink:#eaf0fb;--dim:#8ea2c4;--hot:#ff5b48;--warm:#ffb020;--cool:#36d6b0;--tgt:#4aa8ff}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:400 16px/1.45 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+h1{margin:0 0 2px;font-size:21px;font-weight:700;letter-spacing:-.01em}h2{margin:0 0 8px;font-size:17px;font-weight:600}
+.sub{color:var(--dim);font-size:14px;margin:0 0 14px}
+#left{position:fixed;left:20px;top:18px;width:330px;max-height:calc(100dvh - 36px);display:flex;flex-direction:column;gap:12px;overflow:auto;scrollbar-width:thin;padding-right:4px}
+.card{background:#111826e8;border:1px solid var(--line);border-radius:12px;padding:14px 15px;backdrop-filter:blur(8px)}
+input,button,select{font:inherit;color:inherit}
+#q{width:100%;height:44px;background:#0b1220;border:1px solid var(--line);border-radius:8px;padding:0 12px;color:var(--ink)}
+#q:focus{outline:2px solid var(--tgt);outline-offset:-1px}
+#sug{list-style:none;margin:6px 0 0;padding:0;max-height:210px;overflow:auto}
+#sug li button,#list button{width:100%;text-align:left;background:none;border:0;border-radius:7px;padding:7px 9px;cursor:pointer;display:flex;gap:10px;align-items:center}
+#sug li button:hover,#list button:hover{background:#1b2640}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.chips button{background:#182238;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:14px;cursor:pointer}.chips button:hover{border-color:var(--tgt)}
+#tname{font-size:30px;font-weight:700;line-height:1;margin:0 0 3px}#tmeta{color:var(--dim);font-size:13px}
+#list{max-height:min(27dvh,270px);overflow:auto;margin:0 -6px}.only-narrow{display:none}
+#list button{justify-content:space-between;font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.pct{font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:3px;background:#1d2941;overflow:hidden;flex:1;margin:0 8px}.bar i{display:block;height:100%}
+#cmp{position:fixed;right:20px;top:18px;width:370px;max-height:calc(100dvh - 36px);overflow:auto;scrollbar-width:thin}
+#strip{display:flex;flex-wrap:wrap;gap:3px;margin:10px 0 4px}
+.pos{width:28px;height:34px;border-radius:5px;background:#182238;border:1px solid transparent;display:grid;place-content:center;font-size:14px;font-weight:600;cursor:pointer;line-height:1.05;text-align:center;padding:0}
+.pos.d{background:#3a1a16;border-color:var(--hot);color:#ffb9ae}
+.pos.a{box-shadow:inset 0 -3px 0 var(--tgt)}.pos.m{outline:2px dashed var(--warm);outline-offset:-2px}.pos small{display:block;font-size:9px;color:var(--dim);font-weight:400}.pos:hover{border-color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{background:#182238;border:1px solid var(--line);border-radius:8px;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;cursor:pointer;text-decoration:none;color:inherit;font-size:15px}
+.btn:hover{border-color:var(--tgt)}.btn.main{background:var(--tgt);border-color:var(--tgt);color:#06101f;font-weight:600}
+.lab{position:fixed;left:0;top:0;pointer-events:none;font-size:13px;font-weight:600;white-space:nowrap;padding:2px 7px;border-radius:5px;background:#080c14cc;border:1px solid var(--line)}
+.key{display:flex;gap:12px;font-size:13px;color:var(--dim);margin-top:8px;flex-wrap:wrap}.key span{display:flex;align-items:center;gap:5px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px}dialog::backdrop{background:#000c}
+dialog p{margin:0 0 10px;font-size:15px}dialog img{display:block;max-width:100%;max-height:48dvh;margin:0 auto 12px;border-radius:8px}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:20px;color:var(--dim)}
+@media(max-width:980px){
+ #left{left:10px;right:10px;top:10px;width:auto;max-height:none}#left.on .hide{display:none}
+ #cmp{left:10px;right:10px;top:auto;bottom:10px;width:auto;max-height:62dvh}
+ body.cmp #left{display:none}
+ #list{max-height:24dvh}h1{font-size:18px}#tname{font-size:24px}.only-narrow{display:inline-flex}
+ .lab{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body>
+<canvas id="view" aria-label="3D view of the target pocket and the kinase family around it. Drag to turn."></canvas><div id="labs" aria-hidden="true"></div>
+<div id="left">
+ <section class="card hide"><h1>The wrong target</h1><p class="sub">Your compound binds the target. What else has the same pocket?</p>
+  <input id="q" type="search" placeholder="Search a kinase, e.g. ABL1" autocomplete="off" aria-label="Search for a kinase"><ul id="sug" role="listbox"></ul>
+  <div class="chips" id="chips"></div></section>
+ <section class="card" id="tcard" hidden><p id="tname"></p><p id="tmeta"></p>
+  <h2 style="margin-top:12px">Closest pockets in the family</h2><div id="list"></div>
+  <div class="key"><span>Pocket shared:</span><span><i class="dot" style="background:var(--hot)"></i>75%+</span><span><i class="dot" style="background:var(--warm)"></i>55–75%</span><span><i class="dot" style="background:var(--cool)"></i>under</span></div>
+  <div class="row"><button class="btn" id="about">How this works</button><button class="btn only-narrow" id="again">Pick another kinase</button></div></section>
+</div>
+<section class="card" id="cmp" hidden><p style="margin:0;color:var(--dim);font-size:13px">Comparing pockets</p>
+ <p id="cname" style="font-size:24px;font-weight:700;margin:2px 0 6px"></p><p id="cmeta" class="sub" style="margin-bottom:6px"></p>
+ <div id="strip"></div><p class="sub" id="cpos" style="margin:4px 0 0;color:var(--ink);font-size:13px;min-height:18px"></p><p class="sub" id="cfoot" style="margin:6px 0 0"></p>
+ <div class="row"><button class="btn main" id="share">Share this</button><button class="btn" id="back">Back to family</button></div></section>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt" style="font-size:24px">Share</h2><img id="pic" alt=""><p id="cap"></p>
+ <div class="row"><button class="btn main" id="save">Save picture</button><button class="btn" id="copy">Copy caption</button><a class="btn" id="li" target="_blank" rel="noopener">Post on LinkedIn</a><button class="btn" id="dx">Close</button></div></dialog>
+<dialog id="abt" aria-labelledby="at"><h2 id="at" style="font-size:24px">How this works, and what it cannot tell you</h2>
+<p><b>The structures are real.</b> Every pocket comes from an X-ray structure of a human protein kinase in the Protein Data Bank, taken from the public snapshot of 1 January 2025. A kinase domain is found in each structure by its catalytic machinery — the glycine-rich loop, the HRD or YRD catalytic loop, and the DFG motif — and each protein is shown using its best structure: highest resolution, preferring one with a drug-sized molecule in the ATP site. <span id="nlig"></span></p>
+<p><b>The pocket</b> is defined once, on the reference kinase <span id="nref"></span>: every residue with an atom within 5 Å of the molecule sitting in its ATP site, which gives <span id="npos"></span> positions. Every other kinase is aligned to that reference across its catalytic domain, so position 7 means the same place in all of them. Where a kinase has no residue at a position, that position is left out of the comparison rather than counted as a match.</p>
+<p><b>The score</b> is the share of the shared positions holding the same amino acid. The shape difference is given separately: the distance between the backbone atoms after the two pockets are laid over each other, measured over the positions that genuinely correspond — positions still more than 4 Å apart after fitting are set aside and counted, because a sequence alignment cannot always place a residue of a distant relative.</p>
+<p><b>The named positions</b> carry a blue underline in the strip. Each is identified from the reference structure, not assumed: the hinge is the set of residues whose backbone nitrogen or oxygen sits within 3.4 Å of the bound molecule, the gatekeeper is the residue immediately before the hinge, and the glycine-rich loop, catalytic lysine, HRD or YRD histidine and DFG motif come from the catalytic machinery found in the sequence. As a check on all of it: that gatekeeper position holds threonine 315 in ABL1, threonine 790 in EGFR, threonine 670 in KIT and phenylalanine 80 in CDK2 — the four gatekeepers a medicinal chemist would name from memory.</p>
+<p><b>Mutations.</b> Many deposited structures are mutants. Each protein is shown using a structure that matches the canonical human sequence where one exists, and where a pocket residue still differs from it the panel names the change, such as T790M.</p>
+<p><b>What this cannot do.</b> Pocket shape is not binding. Flexibility, water, charge, the DFG-in and DFG-out states, and what the rest of the protein is doing all matter, and none of them are here. Treat this as a ranked list of look-alikes worth checking, never as a prediction that a compound will or will not bind. It is no substitute for a selectivity panel.</p>
+<p><b>Coverage.</b> <span id="ncov"></span> Only kinases with a suitable published structure appear, and the human kinome has around 500 members. A kinase missing from this map is missing from the Protein Data Bank, not safe. Names come from UniProt; the gene symbols written into older structure files are often obsolete.</p>
+<div class="row"><button class="btn" id="ax">Close</button></div></dialog>
+<div id="load">Loading measured kinase structures…</div>
+<script type="module" src="app.js"></script></body></html>
