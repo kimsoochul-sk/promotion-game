@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Domino Effect</title>
+<meta name="claude:search" content="The Domino Effect: break one US industry and watch the loss travel, round by round, through the 401-industry input-output network. Uses the Bureau of Economic Analysis 2017 detail tables, the published Leontief inverse for demand shocks and the Ghosh inverse for supply shocks. For supply chain risk, economics, procurement and resilience planning.">
+<meta name="description" content="Break one US industry and watch the damage travel through the economy, round by round, using the government's own input-output tables.">
+<meta property="og:title" content="The Domino Effect"><meta property="og:description" content="Break one US industry and watch the loss travel through 401 others, round by round, on the government's own input-output tables.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://kimsoochul-sk.github.io/promotion-game/domino/">
+<meta property="og:image" content="https://kimsoochul-sk.github.io/promotion-game/domino/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--panel:#11151c;--line:#273040;--ink:#eef3f9;--dim:#93a0b4;--acc:#58d1ff;--hot:#ff5c47;--warm:#ffb039}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:400 16px/1.45 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+h1{margin:0 0 2px;font-size:21px;font-weight:700;letter-spacing:-.01em}
+h2{margin:13px 0 7px;font-size:14px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.sub{color:var(--dim);font-size:14px;margin:0 0 12px}
+#left{position:fixed;left:18px;top:16px;width:348px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;gap:11px;overflow:auto;scrollbar-width:thin;padding-right:4px}
+#right{position:fixed;right:18px;top:16px;width:372px;max-height:calc(100dvh - 32px);overflow:auto;scrollbar-width:thin}
+.card{background:#11151cf0;border:1px solid var(--line);border-radius:12px;padding:13px 15px;backdrop-filter:blur(8px)}
+input,button{font:inherit;color:inherit}
+#q{width:100%;height:42px;background:#070b11;border:1px solid var(--line);border-radius:8px;padding:0 12px}
+#q:focus{outline:2px solid var(--acc);outline-offset:-1px}
+#sug{list-style:none;margin:6px 0 0;padding:0;max-height:210px;overflow:auto}
+#sug li button,#hits button{width:100%;text-align:left;background:none;border:0;border-radius:7px;padding:6px 9px;cursor:pointer;display:flex;gap:9px;align-items:baseline;font-size:14.5px}
+#sug li button:hover,#hits button:hover,#hits button[aria-current]{background:#1b2331}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.chips button{background:#19202c;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:13px;cursor:pointer}
+.chips button:hover,.chips button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.seg{display:flex;gap:0;margin-top:10px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{flex:1;background:#141b25;border:0;padding:9px 6px;cursor:pointer;font-size:13.5px;line-height:1.25}
+.seg button[aria-pressed=true]{background:var(--acc);color:#04202c;font-weight:600}
+#sname{font-size:20px;font-weight:700;line-height:1.16;margin:0 0 2px}
+#ssec{color:var(--acc);font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin:0 0 6px}
+#sfact{color:var(--dim);font-size:13px;margin:0}
+.big{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:2px 0 0}
+.big small{font-size:14px;font-weight:500;color:var(--dim);letter-spacing:0}
+.rounds{display:flex;gap:5px;margin:9px 0 2px}
+.rounds i{flex:1;height:30px;border-radius:5px;background:#1a2230;position:relative;overflow:hidden}
+.rounds i u{position:absolute;left:0;bottom:0;width:100%;background:var(--hot);border-radius:4px}
+.rounds i b{position:absolute;inset:0;display:grid;place-content:center;font-size:11.5px;font-weight:600;color:#fff;text-shadow:0 1px 3px #000}
+#hits{margin:0 -6px;max-height:34dvh;overflow:auto;scrollbar-width:thin}
+#hits .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hits .v{color:var(--hot);font-weight:600;font-size:13.5px}
+#hits .r{color:var(--dim);font-size:11.5px;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{background:#19202c;border:1px solid var(--line);border-radius:8px;padding:0 13px;min-height:38px;display:inline-flex;align-items:center;cursor:pointer;text-decoration:none;color:inherit;font-size:14.5px}
+.btn:hover{border-color:var(--acc)}.btn.main{background:var(--acc);border-color:var(--acc);color:#04202c;font-weight:600}
+.note{font-size:12.5px;color:var(--dim);margin:9px 0 0;border-left:2px solid var(--warm);padding-left:9px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px}dialog::backdrop{background:#000d}
+dialog p{margin:0 0 10px;font-size:14.5px}dialog img{display:block;max-width:100%;max-height:46dvh;margin:0 auto 12px;border-radius:8px}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:20px;color:var(--dim)}
+.lab{position:fixed;left:0;top:0;pointer-events:none;font-size:12px;font-weight:600;white-space:nowrap;padding:1px 6px;border-radius:5px;background:#07090dcc;border:1px solid var(--line)}
+#legend{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:13px;font-size:11.5px;white-space:nowrap;color:var(--dim);background:#07090dcc;border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+#legend span{display:flex;align-items:center;gap:5px}#legend i{width:9px;height:9px;border-radius:3px;display:block}
+@media(max-width:1120px){
+ #left{left:9px;right:9px;top:9px;width:auto;max-height:44dvh}
+ #right{left:9px;right:9px;top:auto;bottom:9px;width:auto;max-height:50dvh}
+ #hits{max-height:20dvh}.lab,#legend{display:none}
+ #left{gap:8px}#right{padding:11px 13px}
+ h1{font-size:18px}#sname{font-size:17px}.big{font-size:25px}
+ body.has .chips,body.has #intro{display:none}body.searching .chips{display:flex}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script></head><body>
+<canvas id="view" aria-label="3D view: 401 US industries as bars, grouped by sector. A shock spreads outward from the industry you break."></canvas><div id="labs" aria-hidden="true"></div>
+<div id="left">
+ <section class="card"><h1>The Domino Effect</h1><p class="sub" id="intro">Break one industry. Watch the loss travel through the other 400, round by round, on the government's own tables.</p>
+  <input id="q" type="search" placeholder="Search 401 industries, e.g. semiconductor" autocomplete="off" aria-label="Search for an industry"><ul id="sug" role="listbox"></ul>
+  <div class="chips" id="pre"></div>
+  <div class="seg" role="group" aria-label="Which direction of shock">
+   <button id="dsup" aria-pressed="true">It stops producing<br><span class="tag">supply shock</span></button>
+   <button id="ddem" aria-pressed="false">Demand for it collapses<br><span class="tag">demand shock</span></button></div>
+ </section>
+ <section class="card" id="scard" hidden>
+  <p id="ssec"></p><p id="sname"></p><p id="sfact"></p>
+  <h2 id="shead">Total damage</h2>
+  <p class="big" id="stot">—</p><p class="sub" id="ssub" style="margin:0"></p>
+  <div class="rounds" id="rbar"></div><p class="sub" style="margin:4px 0 0;font-size:12px">loss added in each round of knock-on</p>
+  <p class="note" id="snote"></p>
+  <div class="row"><button class="btn" id="replay">Play again</button><button class="btn main" id="share">Share this</button><button class="btn" id="about">How this works</button></div></section>
+</div>
+<section class="card" id="right" hidden>
+ <h2 id="hhead">Who loses most</h2><div id="hits"></div>
+ <p class="sub" id="hfoot" style="margin:8px 0 0;font-size:12.5px"></p></section>
+<div id="legend"><span><i style="background:var(--hot)"></i>red = how hard it is hit</span><span><i style="background:var(--acc)"></i>what you broke</span><span>height = its output</span></div>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt" style="font-size:23px;margin-top:0">Share</h2><img id="pic" alt=""><p id="cap"></p>
+ <div class="row"><button class="btn main" id="save">Save picture</button><button class="btn" id="copy">Copy caption</button><a class="btn" id="li" target="_blank" rel="noopener">Post on LinkedIn</a><button class="btn" id="dx">Close</button></div></dialog>
+<dialog id="abt" aria-labelledby="at"><h2 id="at" style="font-size:23px;margin-top:0">How this works, and what it cannot tell you</h2>
+<p><b>The network is measured.</b> Every link is a dollar flow recorded in the Bureau of Economic Analysis Input-Output accounts for 2017, at the detail level: <span id="nind"></span> industries, <span id="nflow"></span> of trade between them out of <span id="nout"></span> of total output. Nobody estimated these. They are the national accounts.</p>
+<p><b>The spreading is a model, and it has a name.</b> A demand shock uses the Leontief inverse, which BEA publishes; a supply shock uses its supply-driven counterpart, the Ghosh inverse, which BEA does not publish and which is computed here from the same tables. The build recovers the direct requirements by inverting BEA's published total-requirements table and checks that the knock-on rounds add back up to it: the worst disagreement across all <span id="ncell"></span> cells is <span id="nerr"></span>, which is rounding.</p>
+<p><b>What the page itself computes, and how close it stays.</b> In your browser the shock runs <span id="nrnd"></span> rounds over a copy of the tables with links below <span id="ncut"></span> removed, so the page stays quick. Against the full matrices that is off by at most <span id="ngap"></span>. Both numbers appear under every result, so you can see the gap rather than take my word for it.</p>
+<p><b>Three things the model does not know.</b> It has no clock: this is where the economy settles, not what happens in week three. It allows no substitution: if your supplier stops, the model has you stop, when in reality you would find another or run down inventory — so these are upper bounds on the damage, not forecasts. And it holds recipes fixed at their 2017 proportions.</p>
+<p><b>Trade industries will surprise you.</b> Wholesale and retail industries appear as large buyers of goods they only distribute, because that is where the sale is recorded. The biggest recorded buyer of semiconductors in the 2017 table is a drugs and sundries wholesaler, at $26 billion. That is an artefact of classification, not a fact about where chips go, and nodes like it are marked <span class="tag">distribution</span> here.</p>
+
+<div class="row"><button class="btn" id="ax">Close</button></div></dialog>
+<div id="load">Loading the national accounts…</div>
+<script type="module" src="app.js"></script></body></html>
